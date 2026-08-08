@@ -1,0 +1,7 @@
+Planteamiento del problema 
+
+Las pequeñas empresas de mensajería, restaurantes con servicio a domicilio y comercios con reparto propio enfrentan un problema operativo constante: no tienen forma de planificar las rutas de entrega de manera eficiente ni de saber en tiempo real en dónde se encuentra cada domiciliario. Las rutas se asignan de manera manual, muchas veces por llamada o mensaje de WhatsApp, sin considerar factores como el orden lógico de las entregas, el tráfico o la distancia entre puntos. Esto se traduce en tiempos de entrega más largos de lo necesario, mayor consumo de combustible, clientes insatisfechos por no saber cuándo llegará su pedido y dificultad del administrador para hacer seguimiento a los repartidores durante la jornada. En caso de un incidente o retraso, no hay visibilidad sobre qué está pasando en campo, lo que obliga al administrador a estar llamando constantemente para saber el estado de cada entrega. 
+
+Justificación 
+
+Se eligió esta problemática porque el sector de entregas a domicilio ha crecido significativamente en los últimos años, pero las herramientas de gestión disponibles en el mercado suelen estar pensadas para grandes operaciones logísticas, con costos y complejidad que no se ajustan a negocios pequeños o medianos. Existe entonces un nicho claro: empresas que hacen entregas propias y no tienen ni el presupuesto ni el personal técnico para implementar soluciones empresariales, pero sí necesitan visibilidad y eficiencia en su operación.
