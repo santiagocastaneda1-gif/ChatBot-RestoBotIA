@@ -23,5 +23,3 @@ Se eligió esta problemática porque WhatsApp se ha consolidado como el canal pr
 | Mensajería        | WhatsApp Business API                |
 | Inteligencia Artificial | Modelo de lenguaje natural (NLP/LLM) |
 | Base de datos     | *(especificar: PostgreSQL / MongoDB, etc.)* |
-
-> Completa la tabla con las tecnologías exactas usadas (motor de base de datos, proveedor del modelo de IA, librería de integración con WhatsApp, etc.).
