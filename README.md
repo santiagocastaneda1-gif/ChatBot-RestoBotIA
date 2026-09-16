@@ -62,6 +62,39 @@ El panel queda en `http://localhost:5173`.
 - Confirmar si el pago queda 100% fuera de alcance o se deja un link externo.
 - Dónde se desplegará (aún no definido en el equipo).
 
+## Desplegar en Vercel
+
+**Importante:** Vercel corre el backend como funciones serverless con
+sistema de archivos efímero, así que SQLite no persiste ahí. Antes de
+desplegar el backend, crea una base Postgres gratuita en
+[Neon](https://neon.tech) o [Supabase](https://supabase.com) y copia su
+`DATABASE_URL` (formato `postgresql://usuario:pass@host/db`).
+
+### 1. Backend
+1. Sube el proyecto a GitHub (ya lo tienes en tu repo).
+2. En Vercel: **Add New Project** → selecciona el repo → en "Root Directory"
+   elige `backend/`. Vercel detecta `vercel.json` y `api/index.py` solo.
+3. En **Settings → Environment Variables** agrega las mismas variables del
+   `.env.example` (WHATSAPP_TOKEN, WHATSAPP_PHONE_NUMBER_ID,
+   WHATSAPP_VERIFY_TOKEN, DATABASE_URL con tu Postgres, LLM_API_KEY, etc.).
+   Vercel no lee el archivo `.env`, solo estas variables del dashboard.
+4. Deploy. Te da una URL tipo `https://restobot-backend.vercel.app`.
+5. Usa esa URL + `/webhook` como "Callback URL" al configurar el webhook de
+   WhatsApp en Meta for Developers, con el mismo `WHATSAPP_VERIFY_TOKEN`.
+
+### 2. Frontend
+1. Nuevo proyecto en Vercel apuntando al mismo repo, "Root Directory" = `frontend/`.
+   Vercel detecta Vite automáticamente (build: `npm run build`, output: `dist`).
+2. En **Environment Variables** agrega `VITE_API_URL` con la URL del backend
+   del paso anterior (ej. `https://restobot-backend.vercel.app`).
+3. Deploy. Listo, panel admin en producción.
+
+### Nota sobre RNF01 (respuesta ≤3s)
+Las funciones serverless de Vercel tienen "cold starts": la primera petición
+después de un rato inactivo puede tardar más de 3 segundos. Si esto es un
+problema para el criterio de aceptación, considerar Render o Railway para
+el backend (procesos siempre activos) y dejar Vercel solo para el frontend.
+
 ## Convención de ramas sugerida
 
 ```

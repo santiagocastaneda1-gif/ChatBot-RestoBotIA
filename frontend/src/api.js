@@ -1,4 +1,7 @@
-const BASE_URL = "http://localhost:8000";
+// En local usa el backend en localhost:8000. En Vercel, configura la
+// variable de entorno VITE_API_URL con la URL pública del backend
+// (ej: https://restobot-backend.vercel.app).
+const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
 export async function getOrders() {
   const res = await fetch(`${BASE_URL}/orders`);

@@ -13,9 +13,11 @@ class Settings(BaseSettings):
     WHATSAPP_VERIFY_TOKEN: str = "restobot-verify-token"
 
     # --- Base de datos ---
-    # TODO (Entregable 4, punto 6): definir si se usa PostgreSQL o MongoDB.
-    # Por ahora usamos SQLite para poder correr el proyecto localmente sin
-    # infraestructura extra. Cambiar DATABASE_URL cuando se decida.
+    # Localmente usamos SQLite para no depender de infraestructura extra.
+    # IMPORTANTE: en Vercel el sistema de archivos es efímero (serverless),
+    # así que SQLite NO sirve en producción. Para desplegar el backend ahí
+    # hay que usar una base externa (ej. Postgres en Neon o Supabase, ambos
+    # con capa gratuita) y poner esa URL como variable de entorno en Vercel.
     DATABASE_URL: str = "sqlite:///./restobot.db"
 
     # --- NLP / LLM ---
