@@ -1,0 +1,45 @@
+import { useEffect, useState } from "react";
+import { getStats } from "../api.js";
+
+export default function DashboardPage() {
+  const [stats, setStats] = useState(null);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    getStats().then(setStats).catch((err) => setError(err.message));
+  }, []);
+
+  if (error) return <p className="error">Error: {error} (¿el backend está corriendo?)</p>;
+  if (!stats) return <p>Cargando...</p>;
+
+  return (
+    <section>
+      <h2>Resumen del día</h2>
+      <div className="stats-grid">
+        <StatCard label="Pedidos hoy" value={stats.orders_today} />
+        <StatCard label="Ingresos hoy" value={`$${stats.revenue_today.toFixed(2)}`} />
+        <StatCard label="Pedidos totales" value={stats.orders_total} />
+        <StatCard label="Ingresos totales" value={`$${stats.revenue_total.toFixed(2)}`} />
+      </div>
+
+      <h3>Pedidos por estado</h3>
+      <ul className="status-breakdown">
+        {Object.entries(stats.by_status).length === 0 && <li>Todavía no hay pedidos.</li>}
+        {Object.entries(stats.by_status).map(([status, count]) => (
+          <li key={status}>
+            <span className={`status-dot status-${status}`} /> {status.replace("_", " ")}: {count}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function StatCard({ label, value }) {
+  return (
+    <div className="stat-card">
+      <span className="stat-value">{value}</span>
+      <span className="stat-label">{label}</span>
+    </div>
+  );
+}

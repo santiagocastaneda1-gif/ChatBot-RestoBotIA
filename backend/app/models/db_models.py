@@ -38,3 +38,25 @@ class OrderItemDB(Base):
     quantity = Column(Integer, default=1)
 
     order = relationship("OrderDB", back_populates="items")
+
+
+class ConversationStateDB(Base):
+    """
+    Memoria de la conversación por número de teléfono. Le permite al bot
+    guiar al cliente paso a paso (HU-02: menú -> carrito -> dirección ->
+    confirmación) en vez de responder una sola vez sin contexto.
+    """
+
+    __tablename__ = "conversation_states"
+
+    phone = Column(String, primary_key=True)
+    state = Column(String, default="idle")  # ver ConvState en conversation_service.py
+    cart_json = Column(String, default="[]")  # lista de {product_id, quantity} en JSON
+    delivery_address = Column(String, nullable=True)
+
+    # RF05: cuando el bot no puede resolver algo, se marca para que el
+    # panel admin lo muestre en la cola de atención humana.
+    needs_human = Column(Boolean, default=False)
+    handoff_reason = Column(String, nullable=True)
+
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)

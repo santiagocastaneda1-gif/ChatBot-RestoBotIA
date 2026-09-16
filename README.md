@@ -1,4 +1,28 @@
-# RestoBot IA — Boceto técnico inicial 🤖🍽️
+# RestoBot IA — v1.0 🤖🍽️
+
+## Novedades de la v1.0
+
+El boceto inicial detectaba una intención y respondía una sola vez, sin
+memoria. La v1.0 agrega lo que faltaba para que HU-02 y RF05 funcionen de
+verdad:
+
+- **Conversación con memoria** (`conversation_service.py` + tabla
+  `conversation_states`): el bot ahora guía al cliente paso a paso — ve el
+  menú, arma su carrito escribiendo `2x3` (producto 2, cantidad 3), da su
+  dirección y confirma. Todo dentro del mismo chat de WhatsApp.
+- **RF03 real**: escribir "estado" en cualquier momento busca el último
+  pedido de ese teléfono y responde con su estado actual.
+- **RF05 con cola real**: cuando el bot no entiende o el cliente pide un
+  humano, la conversación queda marcada en la base de datos y aparece en
+  la pestaña "Atención humana" del panel, con un botón para resolverla.
+- **Dashboard** en el panel admin: pedidos e ingresos de hoy, totales
+  acumulados, y desglose por estado.
+
+Sigue pendiente lo mismo del Entregable 4 (LLM real, multi-restaurante,
+geolocalización, etc.) — esto reemplaza el stub por palabras clave por un
+flujo utilizable, no por inteligencia artificial real todavía.
+
+## Boceto técnico inicial
 
 Este es el primer boceto de código, construido sobre lo ya definido en los
 Entregables 1–4: chatbot de WhatsApp para atención al cliente + panel admin
@@ -39,6 +63,25 @@ npm install
 npm run dev
 ```
 El panel queda en `http://localhost:5173`.
+
+## Cómo probar el flujo conversacional sin WhatsApp todavía
+
+Mientras no tengan la cuenta de WhatsApp Business aprobada, pueden simular
+mensajes entrantes directamente al webhook desde PowerShell o `curl`:
+
+```bash
+curl -X POST http://localhost:8000/webhook \
+  -H "Content-Type: application/json" \
+  -d '{
+    "entry": [{"changes": [{"value": {"messages": [{"from": "573001112233", "text": {"body": "menu"}}]}}]}]
+  }'
+```
+
+Cambia el texto (`"menu"`, `"1x2"`, `"listo"`, tu dirección, `"confirmar"`)
+en llamadas sucesivas, siempre con el mismo `"from"`, para simular una
+conversación completa. Como el `WHATSAPP_TOKEN` sigue en `CHANGE_ME`, las
+respuestas del bot se imprimen en la consola de `uvicorn` en vez de
+enviarse de verdad — así se puede probar todo el flujo gratis.
 
 ## Qué cubre este boceto (vs. Entregable 4)
 

@@ -1,4 +1,6 @@
 """RF02 (crear pedido), RF03 (estado del pedido), RF04 (panel admin)."""
+from datetime import datetime, timedelta
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
@@ -7,6 +9,26 @@ from app.models.database import get_db
 from app.models.schemas import Order, OrderCreate, OrderStatusUpdate
 
 router = APIRouter(prefix="/orders", tags=["orders"])
+
+
+@router.get("/stats/summary")
+def get_stats(db: Session = Depends(get_db)):
+    """Métricas rápidas para el dashboard del panel admin (RF04)."""
+    today_start = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
+    all_orders = db.query(db_models.OrderDB).all()
+    today_orders = [o for o in all_orders if o.created_at >= today_start]
+
+    by_status = {}
+    for o in all_orders:
+        by_status[o.status] = by_status.get(o.status, 0) + 1
+
+    return {
+        "orders_today": len(today_orders),
+        "revenue_today": sum(o.total for o in today_orders),
+        "orders_total": len(all_orders),
+        "revenue_total": sum(o.total for o in all_orders),
+        "by_status": by_status,
+    }
 
 
 @router.post("", response_model=Order)

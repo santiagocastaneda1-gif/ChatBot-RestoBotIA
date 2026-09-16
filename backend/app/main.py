@@ -7,14 +7,14 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.models.database import Base, engine
-from app.routers import menu, orders, whatsapp
+from app.routers import conversations, menu, orders, whatsapp
 
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
     title="RestoBot IA API",
     description="Chatbot de atención al cliente y gestión de pedidos por WhatsApp",
-    version="0.1.0",
+    version="1.0.0",
 )
 
 # Permite que el panel admin en React (localhost:5173 por defecto con Vite)
@@ -29,6 +29,7 @@ app.add_middleware(
 app.include_router(whatsapp.router)
 app.include_router(menu.router)
 app.include_router(orders.router)
+app.include_router(conversations.router)
 
 
 @app.get("/")

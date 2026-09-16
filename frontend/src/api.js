@@ -25,6 +25,24 @@ export async function getMenu() {
   return res.json();
 }
 
+export async function getStats() {
+  const res = await fetch(`${BASE_URL}/orders/stats/summary`);
+  if (!res.ok) throw new Error("No se pudieron cargar las estadísticas");
+  return res.json();
+}
+
+export async function getHandoffQueue() {
+  const res = await fetch(`${BASE_URL}/conversations/handoff-queue`);
+  if (!res.ok) throw new Error("No se pudo cargar la cola de atención humana");
+  return res.json();
+}
+
+export async function resolveHandoff(phone) {
+  const res = await fetch(`${BASE_URL}/conversations/${phone}/resolve`, { method: "POST" });
+  if (!res.ok) throw new Error("No se pudo marcar como resuelto");
+  return res.json();
+}
+
 export async function createProduct(product) {
   const res = await fetch(`${BASE_URL}/menu`, {
     method: "POST",
