@@ -1,25 +1,73 @@
-# RestoBot IA 🤖🍽️
+# RestoBot IA — Boceto técnico inicial 🤖🍽️
 
-Chatbot inteligente para atención al cliente en restaurantes, integrado con WhatsApp mediante inteligencia artificial.
+Este es el primer boceto de código, construido sobre lo ya definido en los
+Entregables 1–4: chatbot de WhatsApp para atención al cliente + panel admin
+en React para restaurantes pequeños.
 
-![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-0.110-009688?logo=fastapi&logoColor=white)
-![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
+## Estructura
 
-## Descripción
+```
+RestoBot-IA/
+├── backend/          # FastAPI: webhook de WhatsApp, menú, pedidos
+│   └── app/
+│       ├── routers/      whatsapp.py, menu.py, orders.py
+│       ├── services/     nlp_service.py (detección de intención), whatsapp_service.py
+│       ├── models/       schemas.py (Pydantic), db_models.py (SQLAlchemy)
+│       └── core/         config.py
+└── frontend/         # React (Vite): panel admin de pedidos y menú
+    └── src/
+        ├── pages/        Orders.jsx, Menu.jsx
+        └── components/   OrderCard.jsx
+```
 
-**RestoBot IA** es una solución de atención al cliente basada en inteligencia artificial que permite a restaurantes con servicio a domicilio o para llevar automatizar la comunicación con sus clientes a través de **WhatsApp**. El sistema combina un backend en **FastAPI**, un panel de administración en **React** y un motor de procesamiento de lenguaje natural para ofrecer una experiencia de chat personalizada, capaz de responder preguntas frecuentes, tomar pedidos, informar sobre el menú y dar seguimiento al estado de una orden, todo sin intervención humana constante.
+## Cómo correrlo localmente
 
-## Justificación
+**Backend**
+```bash
+cd backend
+python -m venv .venv && source .venv/bin/activate   # en Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env
+uvicorn app.main:app --reload
+```
+La API queda en `http://localhost:8000` (docs interactivas en `/docs`).
 
-Se eligió esta problemática porque WhatsApp se ha consolidado como el canal principal de comunicación entre restaurantes y clientes en Latinoamérica, pero la mayoría de los negocios pequeños siguen gestionándolo de forma completamente manual. Las soluciones empresariales de chatbots existentes en el mercado suelen tener costos elevados, procesos de integración complejos y funcionalidades genéricas que no se adaptan a las necesidades específicas de un restaurante. Existe entonces una oportunidad clara para desarrollar una herramienta accesible, especializada y fácil de implementar, que permita a negocios sin presupuesto ni personal técnico ofrecer una atención automatizada, rápida y personalizada a sus clientes, mejorando la experiencia de compra y liberando tiempo del personal para otras tareas operativas.
+**Frontend**
+```bash
+cd frontend
+npm install
+npm run dev
+```
+El panel queda en `http://localhost:5173`.
 
-## Herramientas y tecnologías
+## Qué cubre este boceto (vs. Entregable 4)
 
-| Componente        | Tecnología                          |
-|-------------------|--------------------------------------|
-| Backend / API     | Python, FastAPI                     |
-| Frontend / Panel  | React                                |
-| Mensajería        | WhatsApp Business API                |
-| Inteligencia Artificial | Modelo de lenguaje natural (NLP/LLM) |
-| Base de datos     | *(especificar: PostgreSQL / MongoDB, etc.)* |
+| Requisito | Estado en el boceto |
+|---|---|
+| RF01 — Responder menú/precios/horarios | Router `menu.py` + intención `menu_query` en el webhook |
+| RF02 — Crear pedido por chat | Router `orders.py` (`POST /orders`) |
+| RF03 — Consultar estado del pedido | `GET /orders/{id}` + intención `order_status` (respuesta aún genérica) |
+| RF04 — Panel centralizado para admin | Frontend: página de Pedidos con cambio de estado |
+| RF05 — Derivar a agente humano | Intención `human_handoff` + fallback en `unknown` |
+| RNF01 (≤3s) / RNF02 (credenciales) / RNF03 (99%) | No implementado aún, son de medición/infraestructura |
+
+## Lo que falta decidir (viene directo del Entregable 4, punto 6)
+
+- Motor de NLP/LLM real (`nlp_service.py` hoy es un stub por palabras clave).
+- Base de datos definitiva (hoy SQLite de desarrollo; el modelo en
+  `db_models.py` está listo para migrar a PostgreSQL).
+- Si el seguimiento de pedido tendrá geolocalización real o solo estados manuales.
+- Si el sistema debe soportar multi-restaurante / multi-sucursal.
+- Canal de derivación a humano (¿mismo WhatsApp, panel, correo?).
+- Confirmar si el pago queda 100% fuera de alcance o se deja un link externo.
+- Dónde se desplegará (aún no definido en el equipo).
+
+## Convención de ramas sugerida
+
+```
+main
+ └─ develop
+     ├─ feature/whatsapp-webhook
+     ├─ feature/panel-pedidos
+     └─ feature/panel-menu
+```

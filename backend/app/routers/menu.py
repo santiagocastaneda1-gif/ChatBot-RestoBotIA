@@ -1,0 +1,35 @@
+"""RF01: consulta y gestión del menú (para chatbot y panel admin)."""
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+
+from app.models import db_models
+from app.models.database import get_db
+from app.models.schemas import Product
+
+router = APIRouter(prefix="/menu", tags=["menu"])
+
+
+@router.get("", response_model=list[Product])
+def list_products(db: Session = Depends(get_db)):
+    return db.query(db_models.ProductDB).all()
+
+
+@router.post("", response_model=Product)
+def create_product(product: Product, db: Session = Depends(get_db)):
+    db_product = db_models.ProductDB(**product.model_dump(exclude={"id"}))
+    db.add(db_product)
+    db.commit()
+    db.refresh(db_product)
+    return db_product
+
+
+@router.patch("/{product_id}", response_model=Product)
+def update_product(product_id: int, product: Product, db: Session = Depends(get_db)):
+    db_product = db.query(db_models.ProductDB).filter_by(id=product_id).first()
+    if not db_product:
+        raise HTTPException(status_code=404, detail="Producto no encontrado")
+    for field, value in product.model_dump(exclude={"id"}).items():
+        setattr(db_product, field, value)
+    db.commit()
+    db.refresh(db_product)
+    return db_product
