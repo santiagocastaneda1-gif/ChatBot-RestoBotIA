@@ -1,29 +1,37 @@
 """
 Seguridad del panel admin: hashing de contraseñas y JWT.
 No se guardan contraseñas en texto plano (RNF02).
+
+Nota: se usa la librería `bcrypt` directamente en vez de `passlib`, porque
+passlib (sin mantenimiento activo) no es compatible con las versiones
+recientes de bcrypt (4.1+) y rompe con un AttributeError/ValueError al
+arrancar.
 """
 from datetime import datetime, timedelta
 
+import bcrypt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from jose import JWTError, jwt
-from passlib.context import CryptContext
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.models import db_models
 from app.models.database import get_db
 
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="auth/login")
 
 
 def hash_password(password: str) -> str:
-    return pwd_context.hash(password)
+    # bcrypt solo admite hasta 72 bytes; se recorta por seguridad ante
+    # contraseñas inusualmente largas en vez de fallar.
+    password_bytes = password.encode("utf-8")[:72]
+    return bcrypt.hashpw(password_bytes, bcrypt.gensalt()).decode("utf-8")
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    return pwd_context.verify(plain_password, hashed_password)
+    password_bytes = plain_password.encode("utf-8")[:72]
+    return bcrypt.checkpw(password_bytes, hashed_password.encode("utf-8"))
 
 
 def create_access_token(username: str, role: str) -> str:
