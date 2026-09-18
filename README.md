@@ -1,4 +1,44 @@
-# RestoBot IA — v1.0 🤖🍽️
+# RestoBot IA — v1.1 🤖🍽️
+
+## Login y roles (nuevo)
+
+El panel ahora requiere iniciar sesión. Al arrancar el backend por primera
+vez (base de datos sin usuarios), se crea automáticamente un usuario admin
+con las credenciales de `DEFAULT_ADMIN_USERNAME` / `DEFAULT_ADMIN_PASSWORD`
+en tu `.env` — **cámbialas antes de desplegar** a producción.
+
+Dos roles:
+- **admin**: acceso completo — Dashboard, Pedidos, Menú, Atención humana.
+- **staff**: solo Dashboard y Pedidos (para alguien de mostrador que solo
+  necesita ver y avanzar pedidos, sin tocar el menú ni resolver escalamientos).
+
+Para crear más usuarios (por ahora, directo en la base de datos hasta que
+se agregue una pantalla de gestión de usuarios): insertar una fila en la
+tabla `users` de Supabase con `hashed_password` generado con bcrypt, o pedir
+que se agregue un endpoint `/auth/register` protegido por admin.
+
+## Conectar WhatsApp real (cuenta de prueba de Meta)
+
+1. Crea una cuenta en [developers.facebook.com](https://developers.facebook.com)
+   y una App nueva de tipo "Business".
+2. Dentro de la App, agrega el producto **WhatsApp** — Meta te asigna un
+   número de prueba gratis al instante.
+3. En "API Setup" copia el **Temporary access token** y el **Phone number ID**,
+   y ponlos como `WHATSAPP_TOKEN` y `WHATSAPP_PHONE_NUMBER_ID` en las
+   variables de entorno del backend en Vercel (el token temporal dura 24h;
+   para algo permanente se genera un token de System User).
+4. En "Webhook configuration", registra:
+   - Callback URL: `https://tu-backend.vercel.app/webhook`
+   - Verify token: el mismo valor que pusiste en `WHATSAPP_VERIFY_TOKEN`
+   - Suscríbete al campo `messages`.
+5. En "API Setup" agrega tu propio número de celular a la lista de
+   destinatarios de prueba (Meta exige esto hasta que verifiquen tu negocio).
+6. Escríbele al número de WhatsApp de prueba desde tu celular — debería
+   activar el flujo conversacional completo (menú, pedido, confirmación).
+
+Mientras no completen la verificación de negocio con Meta, solo pueden
+hablarle números que agreguen manualmente a esa lista — suficiente para
+hacer la demo del proyecto.
 
 ## Novedades de la v1.0
 

@@ -27,7 +27,10 @@ export default function MenuPage() {
 
   return (
     <section>
-      <h2>Menú del restaurante</h2>
+      <div className="section-heading">
+        <h2>Menú</h2>
+        <p>Lo que ve el cliente cuando escribe "menú" por WhatsApp.</p>
+      </div>
 
       <form onSubmit={handleSubmit} className="menu-form">
         <input

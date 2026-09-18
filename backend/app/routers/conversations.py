@@ -2,13 +2,14 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from app.core.security import get_current_user, require_role
 from app.models import db_models
 from app.models.database import get_db
 
 router = APIRouter(prefix="/conversations", tags=["conversations"])
 
 
-@router.get("/handoff-queue")
+@router.get("/handoff-queue", dependencies=[Depends(get_current_user)])
 def list_handoff_queue(db: Session = Depends(get_db)):
     """Conversaciones marcadas por el bot como needs_human=True."""
     convos = db.query(db_models.ConversationStateDB).filter_by(needs_human=True).all()
@@ -22,9 +23,9 @@ def list_handoff_queue(db: Session = Depends(get_db)):
     ]
 
 
-@router.post("/{phone}/resolve")
+@router.post("/{phone}/resolve", dependencies=[Depends(require_role("admin"))])
 def resolve_handoff(phone: str, db: Session = Depends(get_db)):
-    """El administrador marca la conversación como atendida."""
+    """Solo un admin puede marcar la conversación como atendida."""
     convo = db.query(db_models.ConversationStateDB).filter_by(phone=phone).first()
     if not convo:
         raise HTTPException(status_code=404, detail="Conversación no encontrada")

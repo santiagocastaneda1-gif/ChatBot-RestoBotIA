@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from app.core.security import get_current_user
 from app.models import db_models
 from app.models.database import get_db
 from app.models.schemas import Order, OrderCreate, OrderStatusUpdate
@@ -11,7 +12,7 @@ from app.models.schemas import Order, OrderCreate, OrderStatusUpdate
 router = APIRouter(prefix="/orders", tags=["orders"])
 
 
-@router.get("/stats/summary")
+@router.get("/stats/summary", dependencies=[Depends(get_current_user)])
 def get_stats(db: Session = Depends(get_db)):
     """Métricas rápidas para el dashboard del panel admin (RF04)."""
     today_start = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
@@ -64,13 +65,13 @@ def create_order(order: OrderCreate, db: Session = Depends(get_db)):
     return db_order
 
 
-@router.get("", response_model=list[Order])
+@router.get("", response_model=list[Order], dependencies=[Depends(get_current_user)])
 def list_orders(db: Session = Depends(get_db)):
     """Usado por el panel admin (RF04) para ver los pedidos entrantes."""
     return db.query(db_models.OrderDB).order_by(db_models.OrderDB.created_at.desc()).all()
 
 
-@router.get("/{order_id}", response_model=Order)
+@router.get("/{order_id}", response_model=Order, dependencies=[Depends(get_current_user)])
 def get_order(order_id: int, db: Session = Depends(get_db)):
     """Usado por HU-01 / RF03: el cliente consulta el estado de su pedido."""
     db_order = db.query(db_models.OrderDB).filter_by(id=order_id).first()
@@ -79,7 +80,7 @@ def get_order(order_id: int, db: Session = Depends(get_db)):
     return db_order
 
 
-@router.patch("/{order_id}/status", response_model=Order)
+@router.patch("/{order_id}/status", response_model=Order, dependencies=[Depends(get_current_user)])
 def update_order_status(order_id: int, update: OrderStatusUpdate, db: Session = Depends(get_db)):
     """RF04: el administrador cambia el estado desde el panel."""
     db_order = db.query(db_models.OrderDB).filter_by(id=order_id).first()

@@ -22,7 +22,10 @@ export default function HandoffPage() {
 
   return (
     <section>
-      <h2>🙋 Necesitan atención humana</h2>
+      <div className="section-heading">
+        <h2>Atención humana</h2>
+        <p>Conversaciones que el bot no pudo resolver solo.</p>
+      </div>
       {queue.length === 0 && <p>Nadie está esperando ayuda en este momento. ✅</p>}
       <div className="handoff-list">
         {queue.map((c) => (

@@ -2,6 +2,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from app.core.security import require_role
 from app.models import db_models
 from app.models.database import get_db
 from app.models.schemas import Product
@@ -14,7 +15,7 @@ def list_products(db: Session = Depends(get_db)):
     return db.query(db_models.ProductDB).all()
 
 
-@router.post("", response_model=Product)
+@router.post("", response_model=Product, dependencies=[Depends(require_role("admin"))])
 def create_product(product: Product, db: Session = Depends(get_db)):
     db_product = db_models.ProductDB(**product.model_dump(exclude={"id"}))
     db.add(db_product)
@@ -23,7 +24,7 @@ def create_product(product: Product, db: Session = Depends(get_db)):
     return db_product
 
 
-@router.patch("/{product_id}", response_model=Product)
+@router.patch("/{product_id}", response_model=Product, dependencies=[Depends(require_role("admin"))])
 def update_product(product_id: int, product: Product, db: Session = Depends(get_db)):
     db_product = db.query(db_models.ProductDB).filter_by(id=product_id).first()
     if not db_product:

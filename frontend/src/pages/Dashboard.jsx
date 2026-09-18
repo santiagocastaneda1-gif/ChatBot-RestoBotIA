@@ -14,7 +14,10 @@ export default function DashboardPage() {
 
   return (
     <section>
-      <h2>Resumen del día</h2>
+      <div className="section-heading">
+        <h2>Dashboard</h2>
+        <p>Resumen del día para tomar el pulso del negocio de un vistazo.</p>
+      </div>
       <div className="stats-grid">
         <StatCard label="Pedidos hoy" value={stats.orders_today} />
         <StatCard label="Ingresos hoy" value={`$${stats.revenue_today.toFixed(2)}`} />
@@ -22,7 +25,9 @@ export default function DashboardPage() {
         <StatCard label="Ingresos totales" value={`$${stats.revenue_total.toFixed(2)}`} />
       </div>
 
-      <h3>Pedidos por estado</h3>
+      <h3 style={{ fontFamily: "var(--font-display)", fontSize: "1rem", margin: "0 0 0.8rem" }}>
+        Pedidos por estado
+      </h3>
       <ul className="status-breakdown">
         {Object.entries(stats.by_status).length === 0 && <li>Todavía no hay pedidos.</li>}
         {Object.entries(stats.by_status).map(([status, count]) => (

@@ -60,3 +60,19 @@ class ConversationStateDB(Base):
     handoff_reason = Column(String, nullable=True)
 
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class UserDB(Base):
+    """
+    Usuarios del panel admin. Dos roles:
+    - "admin": dueño/administrador del restaurante. Acceso completo
+      (menú, resolver atención humana).
+    - "staff": empleado de mostrador. Solo ve pedidos y el dashboard.
+    """
+
+    __tablename__ = "users"
+
+    id = Column(Integer, primary_key=True, index=True)
+    username = Column(String, unique=True, nullable=False, index=True)
+    hashed_password = Column(String, nullable=False)
+    role = Column(String, default="staff")  # "admin" | "staff"

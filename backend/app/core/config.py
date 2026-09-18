@@ -30,6 +30,17 @@ class Settings(BaseSettings):
     # --- Reglas de negocio ---
     RESTAURANT_NAME: str = "Mi Restaurante"
 
+    # --- Autenticación del panel admin ---
+    JWT_SECRET_KEY: str = "CHANGE_ME_dev_only_secret"
+    JWT_ALGORITHM: str = "HS256"
+    JWT_EXPIRE_MINUTES: int = 60 * 12  # 12 horas
+
+    # Al arrancar por primera vez (base de datos sin usuarios), se crea
+    # automáticamente un usuario admin con estas credenciales, para no
+    # tener que insertarlo a mano en Supabase. Cámbialas en producción.
+    DEFAULT_ADMIN_USERNAME: str = "admin"
+    DEFAULT_ADMIN_PASSWORD: str = "CHANGE_ME_before_deploy"
+
     class Config:
         env_file = ".env"
 
