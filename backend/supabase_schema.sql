@@ -52,6 +52,15 @@ create unique index if not exists users_auth_user_id_uidx
   on public.users (auth_user_id)
   where auth_user_id is not null;
 
+-- The application uses the FastAPI backend for data access. With no public
+-- policies, browser/API clients cannot read or mutate these tables directly.
+alter table public.products enable row level security;
+alter table public.orders enable row level security;
+alter table public.order_items enable row level security;
+alter table public.conversation_states enable row level security;
+alter table public.restaurants enable row level security;
+alter table public.users enable row level security;
+
 -- Provision the public profile and restaurant whenever Supabase Auth creates
 -- an account. This keeps Auth and the application tables consistent even if
 -- the frontend cannot reach the API immediately after sign-up.
@@ -63,7 +72,16 @@ as $$
 declare
   new_restaurant_id integer;
   restaurant_name text;
+  existing_user_id integer;
 begin
+  select id into existing_user_id
+  from public.users
+  where auth_user_id = new.id::text;
+
+  if existing_user_id is not null then
+    return new;
+  end if;
+
   restaurant_name := coalesce(
     nullif(new.raw_user_meta_data->>'restaurant_name', ''),
     split_part(coalesce(new.email, 'Mi Restaurante'), '@', 1)
@@ -82,12 +100,11 @@ begin
   )
   values (
     lower(new.email),
-    new.id,
+    new.id::text,
     nullif(new.raw_user_meta_data->>'full_name', ''),
     'admin',
     new_restaurant_id
-  )
-  on conflict (auth_user_id) do nothing;
+  );
 
   return new;
 end;
