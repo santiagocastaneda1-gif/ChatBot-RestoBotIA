@@ -50,6 +50,7 @@ app.add_middleware(
     allow_origins=[
         "http://localhost:5173",
         "https://chat-bot-resto-bot-f0o6o4o9e.vercel.app",
+        "https://chat-bot-resto-bot-2p74m19g0.vercel.app",
     ],
     allow_methods=["*"],
     allow_headers=["*"],
