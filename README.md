@@ -95,9 +95,9 @@ restaurant operations.
 - **Backend:** FastAPI and Python.
 - **Deployment direction:** Vercel-compatible frontend and backend entry
   points.
-- **Data and authentication direction:** Supabase PostgreSQL persistence for
-  restaurant, administrator, menu, and order records. Passwords are stored as
-  bcrypt hashes by the backend.
+- **Data and authentication:** Supabase Auth for email/password credentials
+  and sessions, plus Supabase PostgreSQL persistence for restaurant,
+  administrator profiles, menu, and order records.
 - **Integrations:** WhatsApp conversation workflows and a future production
   payment provider.
 
@@ -127,9 +127,10 @@ backend/
 restaurant onboarding, RestoBot IA visual identity across public and private
 surfaces, improved dashboard context, and polished interaction states.
 
-Restaurant onboarding now creates the restaurant record and its first
-administrator through the backend registration endpoint. The payment step
-remains a demonstration and does not charge a card yet.
+Restaurant onboarding now creates the Supabase Auth user first, then creates
+the restaurant profile and administrator membership through the backend
+registration endpoint. The payment step remains a demonstration and does not
+charge a card yet.
 
 The existing Supabase operational tables are preserved. The schema extension
 in `backend/supabase_schema.sql` adds restaurant ownership and the account

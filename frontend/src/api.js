@@ -46,10 +46,13 @@ export const createProduct = (product) =>
     body: JSON.stringify(product),
   });
 
-export const registerRestaurant = (registration) =>
+export const registerRestaurant = (registration, accessToken) =>
   fetch(`${BASE_URL}/auth/register`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : authHeaders()),
+    },
     body: JSON.stringify(registration),
   }).then(async (res) => {
     const data = await res.json().catch(() => ({}));

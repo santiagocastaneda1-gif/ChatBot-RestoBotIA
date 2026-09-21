@@ -91,7 +91,8 @@ class UserDB(Base):
     id = Column(Integer, primary_key=True, index=True)
     username = Column(String, unique=True, nullable=False, index=True)
     full_name = Column(String, nullable=True)
-    hashed_password = Column(String, nullable=False)
+    auth_user_id = Column(String, unique=True, nullable=True, index=True)
+    hashed_password = Column(String, nullable=True)
     role = Column(String, default="staff")  # "admin" | "staff"
     restaurant_id = Column(Integer, ForeignKey("restaurants.id"), nullable=True, index=True)
 

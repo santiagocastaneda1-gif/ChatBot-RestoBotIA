@@ -1,6 +1,7 @@
 import { useState } from "react";
 import LoginPage from "./Login.jsx";
 import { registerRestaurant } from "../api.js";
+import { supabase } from "../supabase.js";
 
 const plans = [
   { name: "Esencial", price: "39", text: "Para empezar a vender sin complicaciones.", items: ["Catálogo digital", "Pedidos por WhatsApp", "Panel de pedidos"] },
@@ -48,7 +49,25 @@ function Setup({ onBack }) {
     setLoading(true);
     setError(null);
     try {
-      await registerRestaurant({ ...form, business_type: "Restaurante casual", plan: "Crecimiento" });
+      const { data, error: signUpError } = await supabase.auth.signUp({
+        email: form.email.trim().toLowerCase(),
+        password: form.password,
+        options: { data: { full_name: form.owner.trim() } },
+      });
+      if (signUpError) throw new Error(signUpError.message);
+      if (!data.session) {
+        throw new Error("Revisa tu correo para confirmar la cuenta antes de continuar.");
+      }
+      await registerRestaurant(
+        {
+          restaurant: form.restaurant,
+          owner: form.owner,
+          email: form.email,
+          business_type: "Restaurante casual",
+          plan: "Crecimiento",
+        },
+        data.session.access_token
+      );
       setDone(true);
     } catch (err) {
       setError(err.message);

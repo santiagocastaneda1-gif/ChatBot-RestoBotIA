@@ -8,7 +8,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import inspect, text
 
 from app.core.config import settings
-from app.core.security import hash_password
 from app.models import db_models
 from app.models.database import Base, SessionLocal, engine
 from app.routers import auth, conversations, menu, orders, whatsapp
@@ -21,6 +20,8 @@ def _ensure_restaurant_columns() -> None:
     inspector = inspect(engine)
     with engine.begin() as connection:
         columns = {column["name"] for column in inspector.get_columns("users")}
+        if "auth_user_id" not in columns:
+            connection.execute(text("ALTER TABLE users ADD COLUMN auth_user_id VARCHAR"))
         if "full_name" not in columns:
             connection.execute(text("ALTER TABLE users ADD COLUMN full_name VARCHAR"))
         if "restaurant_id" not in columns:
@@ -35,27 +36,6 @@ def _ensure_restaurant_columns() -> None:
 
 
 _ensure_restaurant_columns()
-
-
-def _bootstrap_admin_user() -> None:
-    """Crea el primer usuario admin si la tabla de usuarios está vacía,
-    para no tener que insertarlo a mano en Supabase."""
-    db = SessionLocal()
-    try:
-        if db.query(db_models.UserDB).count() == 0:
-            db.add(
-                db_models.UserDB(
-                    username=settings.DEFAULT_ADMIN_USERNAME,
-                    hashed_password=hash_password(settings.DEFAULT_ADMIN_PASSWORD),
-                    role="admin",
-                )
-            )
-            db.commit()
-    finally:
-        db.close()
-
-
-_bootstrap_admin_user()
 
 app = FastAPI(
     title="RestoBot IA API",

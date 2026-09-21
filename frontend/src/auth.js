@@ -1,4 +1,5 @@
-const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
+import { supabase } from "./supabase.js";
+
 const STORAGE_KEY = "restobot_session";
 
 export function getSession() {
@@ -8,26 +9,26 @@ export function getSession() {
 
 export function clearSession() {
   localStorage.removeItem(STORAGE_KEY);
+  void supabase.auth.signOut();
 }
 
-export async function login(username, password) {
-  const body = new URLSearchParams({ username, password });
-  const res = await fetch(`${BASE_URL}/auth/login`, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body,
+export async function login(email, password) {
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) throw new Error(error.message || "Usuario o contraseña incorrectos");
+  if (!data.session) throw new Error("Supabase no devolvió una sesión activa.");
+
+  const response = await fetch(`${import.meta.env.VITE_API_URL || "http://localhost:8000"}/auth/me`, {
+    headers: { Authorization: `Bearer ${data.session.access_token}` },
   });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.detail || "Usuario o contraseña incorrectos");
-  }
-  const data = await res.json();
+  const profile = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(profile.detail || "No se pudo cargar el restaurante.");
+
   const session = {
-    token: data.access_token,
-    username: data.username,
-    role: data.role,
-    restaurantId: data.restaurant_id,
-    restaurantName: data.restaurant,
+    token: data.session.access_token,
+    username: data.user.email,
+    role: profile.role,
+    restaurantId: profile.restaurant_id,
+    restaurantName: profile.restaurant,
   };
   localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
   return session;
@@ -35,6 +36,5 @@ export async function login(username, password) {
 
 export function authHeaders() {
   const session = getSession();
-  if (!session) return {};
-  return { Authorization: "Bearer " + session.token };
+  return session ? { Authorization: `Bearer ${session.token}` } : {};
 }
