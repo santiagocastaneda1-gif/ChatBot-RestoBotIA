@@ -17,7 +17,11 @@ export async function login(email, password) {
   if (error) throw new Error(error.message || "Usuario o contraseña incorrectos");
   if (!data.session) throw new Error("Supabase no devolvió una sesión activa.");
 
-  const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:8000";
+  const apiUrl =
+    import.meta.env.VITE_API_URL ||
+    (import.meta.env.PROD
+      ? "https://chat-bot-resto-bot-ia-c3iu.vercel.app"
+      : "http://localhost:8000");
   let response;
   try {
     response = await fetch(`${apiUrl}/auth/me`, {

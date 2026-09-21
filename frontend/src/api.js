@@ -3,7 +3,11 @@ import { authHeaders, clearSession } from "./auth.js";
 // En local usa el backend en localhost:8000. En Vercel, configura la
 // variable de entorno VITE_API_URL con la URL pública del backend
 // (ej: https://restobot-backend.vercel.app).
-const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
+const BASE_URL =
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.PROD
+    ? "https://chat-bot-resto-bot-ia-c3iu.vercel.app"
+    : "http://localhost:8000");
 
 async function request(path, options = {}) {
   const res = await fetch(`${BASE_URL}${path}`, {
