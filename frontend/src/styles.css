@@ -132,7 +132,7 @@ button { font-family: var(--font-body); }
 
 .sidebar-footer { border-top: 1px solid rgba(255,255,255,0.1); padding-top: 1rem; }
 .session-info { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.6rem; }
-.session-user { font-size: 0.85rem; }
+.session-user { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.85rem; }
 .role-badge {
   font-size: 0.7rem;
   padding: 0.15rem 0.5rem;
@@ -152,6 +152,55 @@ button { font-family: var(--font-body); }
   font-size: 0.85rem;
 }
 .logout-btn:hover { border-color: rgba(255,255,255,0.4); }
+.account-options-btn, .delete-account-btn {
+  width: 100%;
+  margin-top: .45rem;
+  padding: .45rem .5rem;
+  border: 1px solid rgba(255, 130, 130, .35);
+  border-radius: 8px;
+  background: transparent;
+  color: #ffb1a9;
+  cursor: pointer;
+  font-size: .75rem;
+}
+.account-options-btn { border-color: rgba(255,255,255,.2); color: #d7ded7; }
+.account-options-btn:hover { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.45); color: #fff; }
+.delete-account-btn:hover { background: rgba(178, 58, 72, .2); border-color: #ff8f84; color: #fff; }
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: 1.2rem;
+  background: rgba(27, 33, 29, .5);
+  backdrop-filter: blur(5px);
+  animation: restobot-fade-up .2s ease both;
+}
+.account-modal {
+  position: relative;
+  width: min(100%, 430px);
+  padding: 2rem;
+  border: 1px solid #ece8e0;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 24px 70px rgba(27, 33, 29, .22);
+}
+.account-modal h2 { margin: .4rem 0 .6rem; }
+.account-modal p { color: var(--ink-muted); font-size: .88rem; line-height: 1.55; }
+.account-modal .delete-account-btn { background: #fff7f5; }
+.modal-close {
+  position: absolute;
+  top: .8rem;
+  right: .8rem;
+  border: 0;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
 
 .content { padding: 2rem 2.5rem; overflow-x: auto; }
 
@@ -321,6 +370,22 @@ button { font-family: var(--font-body); }
   font-weight: 700;
   cursor: pointer;
   padding: .35rem;
+}
+.login-form .password-toggle {
+  width: auto;
+  margin: 0;
+  padding: .35rem .45rem;
+  background: transparent;
+  color: var(--accent);
+  border: 0;
+  border-radius: 5px;
+  box-shadow: none;
+  filter: none;
+}
+.login-form .password-toggle:hover {
+  background: var(--accent-soft);
+  color: var(--ink);
+  transform: translateY(-50%);
 }
 .password-toggle:hover { color: var(--ink); }
 .password-toggle:focus-visible {

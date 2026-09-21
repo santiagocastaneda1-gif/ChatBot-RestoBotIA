@@ -63,3 +63,6 @@ export const registerRestaurant = (registration, accessToken) =>
     if (!res.ok) throw new Error(data.detail || "No se pudo crear el espacio.");
     return data;
   });
+
+export const deleteAccount = () =>
+  request("/auth/me", { method: "DELETE" });

@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     DATABASE_URL: str = "sqlite:///./restobot.db"
     SUPABASE_URL: str = "https://zoxadvvbqxjioybfkomr.supabase.co"
     SUPABASE_PUBLISHABLE_KEY: str = ""
+    SUPABASE_SERVICE_ROLE_KEY: str = ""
 
     # --- NLP / LLM ---
     # TODO (Entregable 4, punto 6): definir qué motor de NLP/LLM se usará

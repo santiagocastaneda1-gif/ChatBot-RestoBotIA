@@ -6,6 +6,7 @@ import DashboardPage from "./pages/Dashboard.jsx";
 import OrdersPage from "./pages/Orders.jsx";
 import MenuPage from "./pages/Menu.jsx";
 import HandoffPage from "./pages/Handoff.jsx";
+import { deleteAccount } from "./api.js";
 
 const ALL_TABS = {
   dashboard: { label: "Dashboard", icon: "◆", Component: DashboardPage, roles: ["admin", "staff"] },
@@ -17,6 +18,7 @@ const ALL_TABS = {
 export default function App() {
   const [session, setSession] = useState(getSession());
   const [tab, setTab] = useState("dashboard");
+  const [showOptions, setShowOptions] = useState(false);
 
   if (!session) {
     return <LandingPage onLogin={setSession} />;
@@ -29,6 +31,17 @@ export default function App() {
   const handleLogout = () => {
     clearSession();
     setSession(null);
+  };
+
+  const handleDeleteAccount = async () => {
+    if (!window.confirm("Esta acción eliminará tu cuenta, restaurante, productos, pedidos y conversaciones. No se puede deshacer. ¿Continuar?")) return;
+    try {
+      await deleteAccount();
+      clearSession();
+      setSession(null);
+    } catch (error) {
+      window.alert(error.message || "No se pudo eliminar la cuenta.");
+    }
   };
 
   return (
@@ -63,6 +76,11 @@ export default function App() {
           <button className="logout-btn" onClick={handleLogout}>
             Cerrar sesión
           </button>
+          {session.role === "admin" && (
+            <button className="account-options-btn" onClick={() => setShowOptions(true)}>
+              Opciones de cuenta
+            </button>
+          )}
         </div>
       </aside>
 
@@ -73,6 +91,17 @@ export default function App() {
         </div>
         <Component />
       </main>
+      {showOptions && (
+        <div className="modal-backdrop" role="presentation" onClick={() => setShowOptions(false)}>
+          <section className="account-modal" role="dialog" aria-modal="true" aria-labelledby="account-options-title" onClick={(event) => event.stopPropagation()}>
+            <button className="modal-close" onClick={() => setShowOptions(false)} aria-label="Cerrar opciones">×</button>
+            <span className="eyebrow">OPCIONES DE CUENTA</span>
+            <h2 id="account-options-title">Gestiona tu espacio</h2>
+            <p>Desde aquí puedes cerrar sesión o eliminar permanentemente la cuenta y los datos de tu restaurante.</p>
+            <button className="delete-account-btn" onClick={handleDeleteAccount}>Eliminar cuenta y restaurante</button>
+          </section>
+        </div>
+      )}
     </div>
   );
 }

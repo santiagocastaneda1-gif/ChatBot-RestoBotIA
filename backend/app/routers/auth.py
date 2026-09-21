@@ -1,7 +1,10 @@
 """Restaurant profile provisioning for Supabase Auth users."""
+import requests
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.security import get_current_user, get_supabase_user
 from app.models import db_models
 from app.models.database import get_db
@@ -56,6 +59,65 @@ def current_profile(user: db_models.UserDB = Depends(get_current_user)):
         "restaurant_id": user.restaurant_id,
         "restaurant": user.restaurant.name if user.restaurant else None,
     }
+
+
+@router.delete("/me")
+def delete_current_account(
+    user: db_models.UserDB = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Delete the authenticated account and all restaurant-owned data."""
+    if user.role != "admin":
+        raise HTTPException(status_code=403, detail="Solo un administrador puede eliminar la cuenta")
+    if not settings.SUPABASE_SERVICE_ROLE_KEY:
+        raise HTTPException(
+            status_code=503,
+            detail="La eliminación de cuentas requiere configurar SUPABASE_SERVICE_ROLE_KEY en el backend",
+        )
+
+    auth_user_id = user.auth_user_id
+    restaurant_id = user.restaurant_id
+    order_ids = [
+        order_id
+        for (order_id,) in db.query(db_models.OrderDB.id).filter_by(
+            restaurant_id=restaurant_id
+        ).all()
+    ]
+    auth_response = requests.delete(
+        f"{settings.SUPABASE_URL}/auth/v1/admin/users/{auth_user_id}",
+        headers={
+            "apikey": settings.SUPABASE_SERVICE_ROLE_KEY,
+            "Authorization": f"******",
+        },
+        timeout=10,
+    )
+    if auth_response.status_code not in (200, 204):
+        raise HTTPException(
+            status_code=502,
+            detail=f"No se pudo eliminar la cuenta de autenticación ({auth_response.status_code})",
+        )
+
+    db.query(db_models.ConversationStateDB).filter_by(restaurant_id=restaurant_id).delete(
+        synchronize_session=False
+    )
+    item_filter = [db_models.OrderItemDB.restaurant_id == restaurant_id]
+    if order_ids:
+        item_filter.append(db_models.OrderItemDB.order_id.in_(order_ids))
+    db.query(db_models.OrderItemDB).filter(or_(*item_filter)).delete(synchronize_session=False)
+    db.query(db_models.OrderDB).filter_by(restaurant_id=restaurant_id).delete(
+        synchronize_session=False
+    )
+    db.query(db_models.ProductDB).filter_by(restaurant_id=restaurant_id).delete(
+        synchronize_session=False
+    )
+    db.query(db_models.UserDB).filter_by(restaurant_id=restaurant_id).delete(
+        synchronize_session=False
+    )
+    db.query(db_models.RestaurantDB).filter_by(id=restaurant_id).delete(
+        synchronize_session=False
+    )
+    db.commit()
+    return {"deleted": True}
 
 
 @router.post("/login")
