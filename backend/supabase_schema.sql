@@ -48,3 +48,52 @@ create index if not exists conversation_states_restaurant_id_idx
   on public.conversation_states (restaurant_id);
 create index if not exists users_restaurant_id_idx
   on public.users (restaurant_id);
+create unique index if not exists users_auth_user_id_uidx
+  on public.users (auth_user_id)
+  where auth_user_id is not null;
+
+-- Provision the public profile and restaurant whenever Supabase Auth creates
+-- an account. This keeps Auth and the application tables consistent even if
+-- the frontend cannot reach the API immediately after sign-up.
+create or replace function public.handle_new_auth_user()
+returns trigger
+language plpgsql
+security definer set search_path = public
+as $$
+declare
+  new_restaurant_id integer;
+  restaurant_name text;
+begin
+  restaurant_name := coalesce(
+    nullif(new.raw_user_meta_data->>'restaurant_name', ''),
+    split_part(coalesce(new.email, 'Mi Restaurante'), '@', 1)
+  );
+
+  insert into public.restaurants (name, business_type, plan)
+  values (
+    left(restaurant_name, 120),
+    coalesce(new.raw_user_meta_data->>'business_type', 'Restaurante casual'),
+    coalesce(new.raw_user_meta_data->>'plan', 'Crecimiento')
+  )
+  returning id into new_restaurant_id;
+
+  insert into public.users (
+    username, auth_user_id, full_name, role, restaurant_id
+  )
+  values (
+    lower(new.email),
+    new.id,
+    nullif(new.raw_user_meta_data->>'full_name', ''),
+    'admin',
+    new_restaurant_id
+  )
+  on conflict (auth_user_id) do nothing;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute procedure public.handle_new_auth_user();

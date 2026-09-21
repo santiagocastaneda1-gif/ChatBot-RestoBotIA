@@ -20,7 +20,11 @@ def register(
     auth_user_id = supabase_user["id"]
     existing = db.query(db_models.UserDB).filter_by(auth_user_id=auth_user_id).first()
     if existing:
-        raise HTTPException(status_code=409, detail="Esta cuenta ya tiene un restaurante")
+        return {
+            "username": existing.username,
+            "restaurant": existing.restaurant.name if existing.restaurant else None,
+            "restaurant_id": existing.restaurant_id,
+        }
 
     restaurant = db_models.RestaurantDB(
         name=payload.restaurant.strip(),

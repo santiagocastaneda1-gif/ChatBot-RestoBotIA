@@ -52,7 +52,14 @@ function Setup({ onBack }) {
       const { data, error: signUpError } = await supabase.auth.signUp({
         email: form.email.trim().toLowerCase(),
         password: form.password,
-        options: { data: { full_name: form.owner.trim() } },
+        options: {
+          data: {
+            full_name: form.owner.trim(),
+            restaurant_name: form.restaurant.trim(),
+            business_type: "Restaurante casual",
+            plan: "Crecimiento",
+          },
+        },
       });
       if (signUpError) throw new Error(signUpError.message);
       if (!data.session) {
