@@ -306,7 +306,182 @@ button { font-family: var(--font-body); }
   font-size: 0.82rem;
 }
 
-/* ---------- Public MesaLista experience ---------- */
+/* ---------- Shared polish for RestoBot IA ---------- */
+button, .primary-button, .secondary-button, .text-button, .play-link, .sidebar-nav button, .logout-btn {
+  transition: transform .2s ease, box-shadow .2s ease, background-color .2s ease,
+    border-color .2s ease, color .2s ease, filter .2s ease;
+}
+.primary-button:hover, .login-form button:hover, .menu-form button:hover,
+.handoff-card button:hover, .ticket-advance:hover {
+  box-shadow: 0 0 0 3px rgba(244, 161, 107, .2), 0 8px 22px rgba(196, 80, 31, .3);
+  filter: brightness(1.08);
+}
+.secondary-button:hover, .logout-btn:hover {
+  box-shadow: 0 0 0 3px rgba(244, 161, 107, .15), 0 5px 14px rgba(27, 33, 29, .12);
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 3px solid rgba(244, 161, 107, .55);
+  outline-offset: 3px;
+}
+
+.login-screen {
+  position: relative;
+  background: #fbfaf7;
+  gap: 0;
+}
+.login-brand {
+  position: relative;
+  overflow: hidden;
+  background: var(--ink);
+  padding: clamp(2.5rem, 7vw, 6rem);
+}
+.login-brand::after {
+  content: "✳";
+  position: absolute;
+  right: -2rem;
+  bottom: -4rem;
+  color: #f4a16b;
+  opacity: .12;
+  font-size: 18rem;
+  transform: rotate(18deg);
+}
+.login-brand-mark {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  color: #fff;
+  background: var(--accent);
+  border-radius: 13px 13px 13px 3px;
+  font-size: 1.5rem;
+}
+.login-brand-name, .login-form-brand {
+  font: 700 1rem var(--font-display);
+  letter-spacing: -.04em;
+}
+.login-brand-name { margin-top: 1rem; }
+.login-brand-name em, .login-form-brand em, .onboarding-brand em { color: #f4a16b; font-style: normal; }
+.login-brand h1 {
+  position: relative;
+  z-index: 1;
+  font-size: clamp(2.8rem, 5vw, 4.6rem);
+  letter-spacing: -.08em;
+  line-height: .95;
+  margin: 4.5rem 0 1.2rem;
+}
+.login-brand h1 span { color: #f4a16b; }
+.login-brand p { position: relative; z-index: 1; max-width: 36ch; font-size: .95rem; }
+.login-benefits {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: .75rem;
+  margin-top: 2rem;
+  color: #c1cbc2;
+  font-size: .75rem;
+}
+.login-benefits span::first-letter { color: #f4a16b; }
+.login-panel { background: #fbfaf7; }
+.login-form {
+  max-width: 390px;
+  background: #fff;
+  border: 1px solid #ece8e0;
+  border-radius: 16px;
+  padding: 2.2rem;
+  box-shadow: 0 18px 50px rgba(65, 55, 40, .1);
+  gap: 1.05rem;
+}
+.login-form-brand { color: var(--ink); margin-bottom: .6rem; }
+.login-form-brand span { color: var(--accent); margin-right: .35rem; }
+.login-form h2 { font-size: 1.8rem; letter-spacing: -.06em; margin: 0; }
+.login-intro { margin: -.45rem 0 .6rem; color: var(--ink-muted); font-size: .8rem; }
+.login-form input { background: #fbfaf7; padding: .78rem .85rem; transition: border-color .2s, box-shadow .2s; }
+.login-form input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.login-form button { padding: .85rem; }
+.login-back { z-index: 2; top: 1.5rem; left: 1.5rem; }
+
+.sidebar {
+  background: #202822;
+  padding: 1.3rem .9rem;
+}
+.sidebar-mark {
+  display: grid;
+  place-items: center;
+  width: 31px;
+  height: 31px;
+  color: #fff;
+  background: var(--accent);
+  border-radius: 9px 9px 9px 2px;
+  font-size: 1rem;
+}
+.sidebar-brand strong em { color: #f4a16b; font-style: normal; }
+.sidebar-nav button.active {
+  box-shadow: 0 7px 18px rgba(196, 80, 31, .25);
+}
+.content {
+  min-width: 0;
+  padding: 1.3rem clamp(1.2rem, 4vw, 3.5rem) 3rem;
+  background: #fbfaf7;
+}
+.workspace-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 1180px;
+  margin: 0 auto 2.2rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #ebe8e1;
+}
+.workspace-kicker {
+  display: block;
+  color: var(--accent);
+  font-size: .58rem;
+  font-weight: 800;
+  letter-spacing: .13em;
+  margin-bottom: .3rem;
+}
+.workspace-bar strong { font: 700 1.2rem var(--font-display); letter-spacing: -.04em; }
+.workspace-status {
+  color: var(--success);
+  background: #e9f3e9;
+  padding: .45rem .7rem;
+  border-radius: 999px;
+  font-size: .68rem;
+}
+.workspace-status i {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  background: #5d9d6c;
+  border-radius: 50%;
+  margin-right: .4rem;
+}
+.content > section { max-width: 1180px; margin: auto; }
+.section-heading h2 { font-size: 2.1rem; letter-spacing: -.06em; }
+.stat-card {
+  border: 1px solid #ece8e0;
+  border-radius: 13px;
+  box-shadow: 0 8px 24px rgba(65, 55, 40, .06);
+  position: relative;
+  overflow: hidden;
+}
+.stat-card::after {
+  content: "✦";
+  position: absolute;
+  right: 1rem;
+  top: .8rem;
+  color: var(--accent-soft);
+  font-size: 1.8rem;
+}
+.status-breakdown li, .ticket, .handoff-card, .menu-list li {
+  border: 1px solid #ece8e0;
+  box-shadow: 0 6px 18px rgba(65, 55, 40, .05);
+}
+.onboarding-brand { margin-top: 1rem; font-weight: 700; font-family: var(--font-display); }
+
+/* ---------- Public RestoBot IA experience ---------- */
 .marketing-page { --cream: #fbfaf7; background: var(--cream); color: #202822; overflow: hidden; }
 .marketing-nav { height: 76px; max-width: 1240px; margin: auto; padding: 0 2rem; display: flex; align-items: center; justify-content: space-between; }
 .brand-lockup { display: inline-flex; align-items: center; gap: .55rem; color: inherit; background: none; border: 0; cursor: pointer; font-size: 1.15rem; letter-spacing: -.05em; }

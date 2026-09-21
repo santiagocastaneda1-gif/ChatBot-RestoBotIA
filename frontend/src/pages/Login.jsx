@@ -23,18 +23,22 @@ export default function LoginPage({ onLogin, onBack }) {
 
   return (
     <div className="login-screen">
-      {onBack && <button className="back-link login-back" onClick={onBack}>← Volver a MesaLista</button>}
+      {onBack && <button className="back-link login-back" onClick={onBack}>← Volver a RestoBot IA</button>}
       <div className="login-brand">
-        <span className="login-mark">🤖🍽️</span>
-        <h1>RestoBot IA</h1>
-        <p>Atención al cliente y pedidos por WhatsApp, en un solo panel.</p>
+        <span className="login-brand-mark">✦</span>
+        <div className="login-brand-name"><strong>RestoBot</strong> <em>IA</em></div>
+        <h1>Tu restaurante,<br /><span>siempre listo.</span></h1>
+        <p>Pedidos, menú y equipo conectados en un solo lugar. Vuelve a tomar el control de tu operación.</p>
+        <div className="login-benefits"><span>✓ Pedidos organizados</span><span>✓ Menú siempre actualizado</span><span>✓ Atención inteligente 24/7</span></div>
       </div>
 
       <div className="login-panel">
         <form onSubmit={handleSubmit} className="login-form">
-          <h2>Iniciar sesión</h2>
+          <div className="login-form-brand"><span>✦</span><strong>RestoBot <em>IA</em></strong></div>
+          <h2>Bienvenido de vuelta</h2>
+          <p className="login-intro">Ingresa a tu espacio de restaurante.</p>
           <label>
-            Usuario
+            Correo o usuario
             <input
               value={username}
               onChange={(e) => setUsername(e.target.value)}

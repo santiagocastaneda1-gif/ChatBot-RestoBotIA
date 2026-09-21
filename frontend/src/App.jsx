@@ -35,10 +35,10 @@ export default function App() {
     <div className="shell">
       <aside className="sidebar">
         <div className="sidebar-brand">
-          <span className="sidebar-mark">🤖🍽️</span>
+          <span className="sidebar-mark">✦</span>
           <div>
-            <strong>RestoBot IA</strong>
-            <span className="sidebar-subtitle">Panel admin</span>
+            <strong>RestoBot <em>IA</em></strong>
+            <span className="sidebar-subtitle">Centro de operaciones</span>
           </div>
         </div>
 
@@ -67,6 +67,10 @@ export default function App() {
       </aside>
 
       <main className="content">
+        <div className="workspace-bar">
+          <div><span className="workspace-kicker">ESPACIO DEL RESTAURANTE</span><strong>La Esquina</strong></div>
+          <span className="workspace-status"><i /> Servicio activo</span>
+        </div>
         <Component />
       </main>
     </div>
