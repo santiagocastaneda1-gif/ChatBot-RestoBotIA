@@ -45,3 +45,14 @@ export const createProduct = (product) =>
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(product),
   });
+
+export const registerRestaurant = (registration) =>
+  fetch(`${BASE_URL}/auth/register`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(registration),
+  }).then(async (res) => {
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.detail || "No se pudo crear el espacio.");
+    return data;
+  });

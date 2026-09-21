@@ -3,16 +3,48 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 
-from app.core.security import create_access_token, verify_password
+from app.core.security import create_access_token, hash_password, verify_password
 from app.models import db_models
 from app.models.database import get_db
+from app.models.schemas import RestaurantRegistration
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
+@router.post("/register", status_code=status.HTTP_201_CREATED)
+def register(payload: RestaurantRegistration, db: Session = Depends(get_db)):
+    """Create a restaurant tenant and its first administrator."""
+    username = payload.email.strip().lower()
+    if db.query(db_models.UserDB).filter_by(username=username).first():
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Ya existe una cuenta con ese correo",
+        )
+
+    restaurant = db_models.RestaurantDB(
+        name=payload.restaurant.strip(),
+        business_type=payload.business_type.strip(),
+        plan=payload.plan.strip(),
+    )
+    db.add(restaurant)
+    db.flush()
+    db.add(
+        db_models.UserDB(
+            username=username,
+            full_name=payload.owner.strip(),
+            hashed_password=hash_password(payload.password),
+            role="admin",
+            restaurant_id=restaurant.id,
+        )
+    )
+    db.commit()
+    return {"username": username, "restaurant": restaurant.name}
+
+
 @router.post("/login")
 def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
-    user = db.query(db_models.UserDB).filter_by(username=form.username).first()
+    username = form.username.strip().lower()
+    user = db.query(db_models.UserDB).filter_by(username=username).first()
     if not user or not verify_password(form.password, user.hashed_password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

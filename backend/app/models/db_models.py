@@ -5,6 +5,18 @@ from datetime import datetime
 from app.models.database import Base
 
 
+class RestaurantDB(Base):
+    __tablename__ = "restaurants"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String, nullable=False)
+    business_type = Column(String, nullable=False, default="Restaurante casual")
+    plan = Column(String, nullable=False, default="Crecimiento")
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    users = relationship("UserDB", back_populates="restaurant")
+
+
 class ProductDB(Base):
     __tablename__ = "products"
 
@@ -13,6 +25,7 @@ class ProductDB(Base):
     description = Column(String, default="")
     price = Column(Float, nullable=False)
     available = Column(Boolean, default=True)
+    restaurant_id = Column(Integer, ForeignKey("restaurants.id"), nullable=True, index=True)
 
 
 class OrderDB(Base):
@@ -25,6 +38,7 @@ class OrderDB(Base):
     status = Column(String, default="recibido")
     total = Column(Float, default=0.0)
     created_at = Column(DateTime, default=datetime.utcnow)
+    restaurant_id = Column(Integer, ForeignKey("restaurants.id"), nullable=True, index=True)
 
     items = relationship("OrderItemDB", back_populates="order", cascade="all, delete-orphan")
 
@@ -74,5 +88,9 @@ class UserDB(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     username = Column(String, unique=True, nullable=False, index=True)
+    full_name = Column(String, nullable=True)
     hashed_password = Column(String, nullable=False)
     role = Column(String, default="staff")  # "admin" | "staff"
+    restaurant_id = Column(Integer, ForeignKey("restaurants.id"), nullable=True, index=True)
+
+    restaurant = relationship("RestaurantDB", back_populates="users")

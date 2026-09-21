@@ -5,6 +5,7 @@ pedidos, la autenticación y el panel de administración en React.
 """
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import inspect, text
 
 from app.core.config import settings
 from app.core.security import hash_password
@@ -13,6 +14,27 @@ from app.models.database import Base, SessionLocal, engine
 from app.routers import auth, conversations, menu, orders, whatsapp
 
 Base.metadata.create_all(bind=engine)
+
+
+def _ensure_restaurant_columns() -> None:
+    """Add tenant columns when upgrading an existing database in place."""
+    inspector = inspect(engine)
+    with engine.begin() as connection:
+        columns = {column["name"] for column in inspector.get_columns("users")}
+        if "full_name" not in columns:
+            connection.execute(text("ALTER TABLE users ADD COLUMN full_name VARCHAR"))
+        if "restaurant_id" not in columns:
+            connection.execute(text("ALTER TABLE users ADD COLUMN restaurant_id INTEGER"))
+
+        for table in ("products", "orders"):
+            columns = {column["name"] for column in inspector.get_columns(table)}
+            if "restaurant_id" not in columns:
+                connection.execute(
+                    text(f"ALTER TABLE {table} ADD COLUMN restaurant_id INTEGER")
+                )
+
+
+_ensure_restaurant_columns()
 
 
 def _bootstrap_admin_user() -> None:
