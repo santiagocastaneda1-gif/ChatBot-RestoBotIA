@@ -130,3 +130,7 @@ surfaces, improved dashboard context, and polished interaction states.
 Restaurant onboarding now creates the restaurant record and its first
 administrator through the backend registration endpoint. The payment step
 remains a demonstration and does not charge a card yet.
+
+The existing Supabase operational tables are preserved. The schema extension
+in `backend/supabase_schema.sql` adds restaurant ownership and the account
+tables required by the onboarding flow.

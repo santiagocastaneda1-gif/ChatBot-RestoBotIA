@@ -50,6 +50,7 @@ class OrderItemDB(Base):
     order_id = Column(Integer, ForeignKey("orders.id"))
     product_id = Column(Integer, ForeignKey("products.id"))
     quantity = Column(Integer, default=1)
+    restaurant_id = Column(Integer, ForeignKey("restaurants.id"), nullable=True, index=True)
 
     order = relationship("OrderDB", back_populates="items")
 
@@ -64,6 +65,7 @@ class ConversationStateDB(Base):
     __tablename__ = "conversation_states"
 
     phone = Column(String, primary_key=True)
+    restaurant_id = Column(Integer, ForeignKey("restaurants.id"), nullable=True, index=True)
     state = Column(String, default="idle")  # ver ConvState en conversation_service.py
     cart_json = Column(String, default="[]")  # lista de {product_id, quantity} en JSON
     delivery_address = Column(String, nullable=True)

@@ -68,7 +68,7 @@ export default function App() {
 
       <main className="content">
         <div className="workspace-bar">
-          <div><span className="workspace-kicker">ESPACIO DEL RESTAURANTE</span><strong>La Esquina</strong></div>
+          <div><span className="workspace-kicker">ESPACIO DEL RESTAURANTE</span><strong>{session.restaurantName || "Mi restaurante"}</strong></div>
           <span className="workspace-status"><i /> Servicio activo</span>
         </div>
         <Component />

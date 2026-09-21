@@ -22,7 +22,13 @@ export async function login(username, password) {
     throw new Error(err.detail || "Usuario o contraseña incorrectos");
   }
   const data = await res.json();
-  const session = { token: data.access_token, username: data.username, role: data.role };
+  const session = {
+    token: data.access_token,
+    username: data.username,
+    role: data.role,
+    restaurantId: data.restaurant_id,
+    restaurantName: data.restaurant,
+  };
   localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
   return session;
 }

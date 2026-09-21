@@ -38,7 +38,11 @@ def register(payload: RestaurantRegistration, db: Session = Depends(get_db)):
         )
     )
     db.commit()
-    return {"username": username, "restaurant": restaurant.name}
+    return {
+        "username": username,
+        "restaurant": restaurant.name,
+        "restaurant_id": restaurant.id,
+    }
 
 
 @router.post("/login")
@@ -56,4 +60,6 @@ def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get
         "token_type": "bearer",
         "username": user.username,
         "role": user.role,
+        "restaurant_id": user.restaurant_id,
+        "restaurant": user.restaurant.name if user.restaurant else None,
     }

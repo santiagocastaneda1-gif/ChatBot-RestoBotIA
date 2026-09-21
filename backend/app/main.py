@@ -26,7 +26,7 @@ def _ensure_restaurant_columns() -> None:
         if "restaurant_id" not in columns:
             connection.execute(text("ALTER TABLE users ADD COLUMN restaurant_id INTEGER"))
 
-        for table in ("products", "orders"):
+        for table in ("products", "orders", "order_items", "conversation_states"):
             columns = {column["name"] for column in inspector.get_columns(table)}
             if "restaurant_id" not in columns:
                 connection.execute(
