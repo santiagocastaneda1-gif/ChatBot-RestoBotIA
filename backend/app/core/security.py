@@ -20,7 +20,7 @@ def get_supabase_user(token: str = Depends(oauth2_scheme)) -> dict:
     if response.status_code != 200:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Sesión de Supabase no válida",
+            detail=f"Supabase rechazó la sesión ({response.status_code})",
             headers={"WWW-Authenticate": "Bearer"},
         )
     return response.json()

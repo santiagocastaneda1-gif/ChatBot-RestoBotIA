@@ -17,11 +17,25 @@ export async function login(email, password) {
   if (error) throw new Error(error.message || "Usuario o contraseña incorrectos");
   if (!data.session) throw new Error("Supabase no devolvió una sesión activa.");
 
-  const response = await fetch(`${import.meta.env.VITE_API_URL || "http://localhost:8000"}/auth/me`, {
-    headers: { Authorization: `Bearer ${data.session.access_token}` },
-  });
+  const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:8000";
+  let response;
+  try {
+    response = await fetch(`${apiUrl}/auth/me`, {
+      headers: { Authorization: `Bearer ${data.session.access_token}` },
+    });
+  } catch {
+    throw new Error(
+      "No se pudo contactar el backend. Revisa VITE_API_URL y que el backend esté desplegado."
+    );
+  }
   const profile = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(profile.detail || "No se pudo cargar el restaurante.");
+  if (!response.ok) {
+    throw new Error(
+      profile.detail
+        ? `Backend (${response.status}): ${profile.detail}`
+        : `El backend respondió con estado ${response.status}.`
+    );
+  }
 
   const session = {
     token: data.session.access_token,

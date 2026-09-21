@@ -48,6 +48,8 @@ def register(
 
 @router.get("/me")
 def current_profile(user: db_models.UserDB = Depends(get_current_user)):
+    if not user.restaurant:
+        raise HTTPException(status_code=404, detail="El usuario no tiene un restaurante asociado")
     return {
         "username": user.username,
         "role": user.role,
