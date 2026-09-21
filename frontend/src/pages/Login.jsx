@@ -4,6 +4,7 @@ import { login } from "../auth.js";
 export default function LoginPage({ onLogin, onBack }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
 
@@ -33,27 +34,44 @@ export default function LoginPage({ onLogin, onBack }) {
       </div>
 
       <div className="login-panel">
-        <form onSubmit={handleSubmit} className="login-form">
+        <form onSubmit={handleSubmit} className="login-form" autoComplete="on">
           <div className="login-form-brand"><span>✦</span><strong>RestoBot <em>IA</em></strong></div>
           <h2>Bienvenido de vuelta</h2>
           <p className="login-intro">Ingresa a tu espacio de restaurante.</p>
           <label>
             Correo o usuario
             <input
+              type="email"
+              name="email"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
+              autoComplete="username"
+              inputMode="email"
               autoFocus
               required
             />
           </label>
           <label>
             Contraseña
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
+            <span className="password-field">
+              <input
+                type={showPassword ? "text" : "password"}
+                name="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
+                required
+              />
+              <button
+                type="button"
+                className="password-toggle"
+                onClick={() => setShowPassword((visible) => !visible)}
+                aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                aria-pressed={showPassword}
+              >
+                {showPassword ? "Ocultar" : "Ver"}
+              </button>
+            </span>
           </label>
           {error && <p className="login-error">{error}</p>}
           <button type="submit" disabled={loading}>
