@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { login } from "../auth.js";
 
-export default function LoginPage({ onLogin }) {
+export default function LoginPage({ onLogin, onBack }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState(null);
@@ -23,6 +23,7 @@ export default function LoginPage({ onLogin }) {
 
   return (
     <div className="login-screen">
+      {onBack && <button className="back-link login-back" onClick={onBack}>← Volver a MesaLista</button>}
       <div className="login-brand">
         <span className="login-mark">🤖🍽️</span>
         <h1>RestoBot IA</h1>

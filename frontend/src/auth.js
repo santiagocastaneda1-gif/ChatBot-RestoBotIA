@@ -29,5 +29,6 @@ export async function login(username, password) {
 
 export function authHeaders() {
   const session = getSession();
-  return session ? { Authorization: `Bearer ${session.token}` } : {};
+  if (!session) return {};
+  return { Authorization: "Bearer " + session.token };
 }

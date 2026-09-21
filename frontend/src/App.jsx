@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { getSession, clearSession } from "./auth.js";
 import LoginPage from "./pages/Login.jsx";
+import LandingPage from "./pages/Landing.jsx";
 import DashboardPage from "./pages/Dashboard.jsx";
 import OrdersPage from "./pages/Orders.jsx";
 import MenuPage from "./pages/Menu.jsx";
@@ -18,7 +19,7 @@ export default function App() {
   const [tab, setTab] = useState("dashboard");
 
   if (!session) {
-    return <LoginPage onLogin={setSession} />;
+    return <LandingPage onLogin={setSession} />;
   }
 
   const visibleTabs = Object.entries(ALL_TABS).filter(([, t]) => t.roles.includes(session.role));
