@@ -7,8 +7,8 @@ LLM/NLP real. Esta es justo la primera "duda a validar" del Entregable 4:
 qué motor de NLP/LLM se usará y si la conversación será de texto libre o
 por menús de botones.
 
-Cuando se decida el proveedor (Claude, OpenAI, un modelo local, etc.), se
-reemplaza la función `detect_intent` por la llamada real, manteniendo la
+El proveedor real se integra en ai_chat.py mediante Gemini. Esta utilidad
+mantiene compatibilidad para flujos locales y conservando la
 misma firma para no romper el router de WhatsApp.
 """
 from enum import Enum

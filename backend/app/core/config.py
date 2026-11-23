@@ -29,13 +29,11 @@ class Settings(BaseSettings):
     SUPABASE_SERVICE_ROLE_KEY: str = ""
 
     # --- NLP / LLM ---
-    # TODO (Entregable 4, punto 6): definir qué motor de NLP/LLM se usará
-    # (Claude, OpenAI, un modelo local, etc.) y si la conversación será
-    # texto libre o basada en menús de botones.
-    LLM_PROVIDER: str = "stub"
-    LLM_API_KEY: str = "CHANGE_ME"
-    OPENAI_API_KEY: str = ""
-    OPENAI_MODEL: str = "gpt-4o-mini"
+    # Motor de IA: Google Gemini mediante el SDK oficial google-genai.
+    GEMINI_API_KEY: str = ""
+    GEMINI_MODEL: str = "gemini-2.5-flash"
+    LLM_PROVIDER: str = ""
+    LLM_API_KEY: str = ""
     ORDER_AUTOMATION_SECONDS: int = 30
 
     # --- Reglas de negocio ---

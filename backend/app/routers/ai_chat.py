@@ -3,8 +3,10 @@ import logging
 import time
 from secrets import token_urlsafe
 
-import requests
 from fastapi import APIRouter, Depends, HTTPException
+from google import genai
+from google.genai import errors as gemini_errors
+from google.genai import types
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -14,40 +16,32 @@ from app.models.database import get_db
 
 router = APIRouter(prefix="/public/chat", tags=["public-chat"])
 logger = logging.getLogger("restobot.ai")
-
-MAX_OPENAI_ATTEMPTS = 3
-
-
-def parse_retry_after(response: requests.Response) -> float:
-    header = response.headers.get("Retry-After")
-    if not header:
-        return 0
-    try:
-        return max(0, min(float(header), 30))
-    except (TypeError, ValueError):
-        return 0
+MAX_GEMINI_ATTEMPTS = 3
 
 
-def openai_error_detail(http_status: int, error_code: str, error_type: str) -> str:
-    if http_status == 401:
-        return "La clave de OpenAI no es válida o no está autorizada."
-    if http_status == 429:
-        if error_code in ("insufficient_quota", "credit_balance_exhausted"):
-            return "El proveedor de IA no tiene crédito disponible; revisa la facturación de la cuenta."
-        if error_code == "server_is_overloaded":
-            return "OpenAI está temporalmente sobrecargado. Intenta nuevamente en unos segundos."
-        if error_code == "rate_limit_exceeded":
-            return "Se alcanzó temporalmente el límite de solicitudes de OpenAI. Intenta nuevamente."
-        return "Se alcanzó temporalmente un límite de OpenAI. Intenta nuevamente."
-    if http_status in (500, 502, 503, 504):
-        return "OpenAI está temporalmente indisponible. Intenta nuevamente en unos segundos."
-    if error_code in ("model_not_found", "invalid_model"):
-        return "El modelo configurado no está disponible para esta cuenta."
-    if error_type == "invalid_request_error":
-        return "La solicitud al proveedor de IA contiene parámetros no válidos."
-    if http_status == 400:
-        return "OpenAI rechazó los parámetros de la solicitud."
-    return "OpenAI rechazó la solicitud."
+def gemini_error_detail(status_code: int, error_message: str) -> str:
+    normalized = (error_message or "").lower()
+    if status_code in (401, 403):
+        if "api key" in normalized or "credential" in normalized or "permission" in normalized:
+            return "La clave de Gemini no es válida o no está autorizada."
+        return "Gemini no permitió esta solicitud."
+    if status_code == 429:
+        if any(token in normalized for token in (
+            "quota",
+            "billing",
+            "credit",
+            "resource exhausted",
+            "limit: 0",
+        )) and "rate" not in normalized:
+            return "Se agotó la cuota de Gemini. Revisa los límites y la facturación de Google."
+        return "Se alcanzó temporalmente el límite de solicitudes de Gemini. Intenta nuevamente."
+    if status_code in (404, 400):
+        if "model" in normalized:
+            return "El modelo Gemini configurado no está disponible."
+        return "Gemini rechazó los parámetros de la solicitud."
+    if status_code in (500, 502, 503, 504):
+        return "Gemini está temporalmente indisponible. Intenta nuevamente en unos segundos."
+    return "Gemini no pudo generar una respuesta."
 
 
 class ChatRequest(BaseModel):
@@ -117,10 +111,10 @@ def chat(payload: ChatRequest, db: Session = Depends(get_db)):
                 "customer_confirmed": order.customer_confirmed,
             }
 
-    if not settings.OPENAI_API_KEY:
+    if not settings.GEMINI_API_KEY:
         raise HTTPException(
             status_code=503,
-            detail="El asistente de IA no está configurado. Falta OPENAI_API_KEY.",
+            detail="El asistente de IA no está configurado. Falta GEMINI_API_KEY.",
         )
 
     system_prompt = (
@@ -140,90 +134,90 @@ def chat(payload: ChatRequest, db: Session = Depends(get_db)):
         )
     )
 
-    messages = [{"role": "system", "content": system_prompt}]
-    messages.extend(history)
-    messages.append({"role": "user", "content": payload.message})
+    contents = []
+    for item in history:
+        role = "model" if item.get("role") == "assistant" else "user"
+        contents.append(types.Content(
+            role=role,
+            parts=[types.Part(text=item.get("content", ""))],
+        ))
+    contents.append(types.Content(
+        role="user",
+        parts=[types.Part(text=payload.message)],
+    ))
 
-    response = None
-    for attempt in range(MAX_OPENAI_ATTEMPTS):
+    client = genai.Client(api_key=settings.GEMINI_API_KEY)
+    reply = None
+    for attempt in range(MAX_GEMINI_ATTEMPTS):
         try:
-            response = requests.post(
-                "https://api.openai.com/v1/chat/completions",
-                headers={
-                    "Authorization": f"Bearer {settings.OPENAI_API_KEY}",
-                    "Content-Type": "application/json",
-                },
-                json={
-                    "model": settings.OPENAI_MODEL,
-                    "messages": messages,
-                    "temperature": 0.2,
-                    "max_tokens": 500,
-                },
-                timeout=30,
+            response = client.models.generate_content(
+                model=settings.GEMINI_MODEL,
+                contents=contents,
+                config=types.GenerateContentConfig(
+                    system_instruction=system_prompt,
+                    temperature=0.2,
+                    max_output_tokens=500,
+                ),
             )
-        except requests.RequestException as exc:
-            if attempt < MAX_OPENAI_ATTEMPTS - 1:
+            reply = (response.text or "").strip()
+            if not reply:
+                raise ValueError("Gemini returned an empty response")
+            break
+        except gemini_errors.APIError as exc:
+            status_code = int(getattr(exc, "code", 500) or 500)
+            response_json = getattr(exc, "response_json", {}) or {}
+            if isinstance(response_json, dict):
+                error_object = response_json.get("error", {})
+                error_message = (
+                    error_object.get("message")
+                    if isinstance(error_object, dict)
+                    else str(error_object)
+                ) or str(exc)
+            else:
+                error_message = str(exc)
+            logger.warning(
+                "Gemini request failed http_status=%s error_message=%s",
+                status_code,
+                error_message,
+            )
+            quota_exhausted = (
+                "quota" in error_message.lower()
+                or "billing" in error_message.lower()
+                or "resource exhausted" in error_message.lower()
+            )
+            temporary = status_code in (429, 500, 503, 504) and not quota_exhausted
+            if temporary and attempt < MAX_GEMINI_ATTEMPTS - 1:
+                time.sleep(min(2 ** attempt, 8))
+                continue
+            raise HTTPException(
+                status_code=502,
+                detail=gemini_error_detail(status_code, error_message),
+            ) from exc
+        except (ConnectionError, TimeoutError) as exc:
+            if attempt < MAX_GEMINI_ATTEMPTS - 1:
                 time.sleep(min(2 ** attempt, 8))
                 continue
             logger.error(
-                "OpenAI transport failure attempt=%s error=%s",
+                "Gemini transport failure attempt=%s error=%s",
                 attempt + 1,
                 exc.__class__.__name__,
             )
             raise HTTPException(
                 status_code=502,
-                detail="No fue posible contactar al proveedor de IA.",
+                detail="No fue posible contactar a Gemini.",
+            ) from exc
+        except ValueError as exc:
+            logger.error("Gemini returned an invalid response error=%s", exc.__class__.__name__)
+            raise HTTPException(
+                status_code=502,
+                detail="Gemini devolvió una respuesta inválida.",
             ) from exc
 
-        if response.status_code == 200:
-            break
-
-        try:
-            provider_error = response.json()
-            error = provider_error.get("error", {})
-        except ValueError:
-            error = {}
-        error_code = error.get("code") or "unknown"
-        error_type = error.get("type") or "unknown"
-        error_message = error.get("message") or "OpenAI returned an unknown error"
-
-        logger.warning(
-            "OpenAI request failed http_status=%s error_code=%s error_type=%s error_message=%s",
-            response.status_code,
-            error_code,
-            error_type,
-            error_message,
-        )
-
-        is_temporary = (
-            response.status_code in (500, 502, 503, 504)
-            or (
-                response.status_code == 429
-                and error_code in ("rate_limit_exceeded", "server_is_overloaded")
-            )
-        )
-        if is_temporary and attempt < MAX_OPENAI_ATTEMPTS - 1:
-            retry_after = parse_retry_after(response)
-            delay = retry_after if retry_after > 0 else min(2 ** attempt, 8)
-            time.sleep(delay)
-            continue
-
+    if not reply:
         raise HTTPException(
             status_code=502,
-            detail=openai_error_detail(
-                response.status_code,
-                error_code,
-                error_type,
-            ),
+            detail="Gemini no pudo completar la solicitud después de los reintentos.",
         )
-
-    if response is None or response.status_code != 200:
-        raise HTTPException(
-            status_code=502,
-            detail="OpenAI no pudo completar la solicitud después de los reintentos.",
-        )
-
-    reply = response.json()["choices"][0]["message"]["content"].strip()
 
     normalized = payload.message.lower()
     needs_human = any(word in normalized for word in (
