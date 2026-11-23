@@ -44,6 +44,11 @@ class OrderDB(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
     restaurant_id = Column(Integer, ForeignKey("restaurants.id"), nullable=True, index=True)
     tracking_token = Column(String, nullable=True, unique=True, index=True)
+    payment_status = Column(String, nullable=False, default="pending")
+    payment_method = Column(String, nullable=True)
+    customer_confirmed = Column(Boolean, nullable=False, default=False)
+    next_transition_at = Column(DateTime, nullable=True)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
     items = relationship("OrderItemDB", back_populates="order", cascade="all, delete-orphan")
 
@@ -83,6 +88,20 @@ class ConversationStateDB(Base):
     handoff_reason = Column(String, nullable=True)
 
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class OrderNotificationDB(Base):
+    __tablename__ = "order_notifications"
+
+    id = Column(Integer, primary_key=True, index=True)
+    order_id = Column(Integer, ForeignKey("orders.id", ondelete="CASCADE"), nullable=False)
+    restaurant_id = Column(Integer, ForeignKey("restaurants.id"), nullable=True)
+    tracking_token = Column(String, nullable=False)
+    event_type = Column(String, nullable=False)
+    title = Column(String, nullable=False)
+    message = Column(String, nullable=False)
+    is_read = Column(Boolean, nullable=False, default=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
 
 
 class UserDB(Base):

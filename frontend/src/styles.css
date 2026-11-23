@@ -830,7 +830,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .tracking-card form { display: grid; grid-template-columns: 1fr auto; gap: .6rem; margin: 1.5rem 0; }
 .tracking-result { margin-top: 2rem; }
 .tracking-result-heading { display: flex; justify-content: space-between; align-items: end; }
-.tracking-steps { display: grid; grid-template-columns: repeat(5, 1fr); margin: 2rem 0; }
+.tracking-steps { display: grid; grid-template-columns: repeat(6, 1fr); margin: 2rem 0; }
 .tracking-steps div { position: relative; text-align: center; color: #9aa098; }
 .tracking-steps div::before { content: ""; position: absolute; height: 2px; background: #e4e6df; left: -50%; right: 50%; top: 14px; }
 .tracking-steps div:first-child::before { display: none; }
@@ -1171,6 +1171,163 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .menu-admin-card .unavailable { color: var(--alert); }
 .menu-admin-empty { margin-top: 1.2rem; }
 
+.menu-admin-actions {
+  display: flex;
+  gap: .35rem;
+  margin-top: .7rem;
+}
+.menu-admin-actions button {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 7px;
+  padding: .38rem .55rem;
+  cursor: pointer;
+  font-size: .68rem;
+}
+.menu-admin-actions button.danger {
+  color: var(--alert);
+  border-color: color-mix(in srgb, var(--alert) 35%, var(--line));
+}
+
+.payment-layout {
+  max-width: 980px;
+  margin: 4rem auto;
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: 1.2rem;
+  padding: 0 1.5rem;
+}
+.payment-card,
+.payment-summary {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 1.5rem;
+  box-shadow: var(--shadow);
+}
+.payment-card h1 { margin: .7rem 0; }
+.payment-card > p { color: var(--ink-muted); }
+.payment-methods { display: grid; gap: .55rem; margin: 1.3rem 0; }
+.payment-methods button {
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  border-radius: 9px;
+  padding: .8rem;
+  text-align: left;
+  cursor: pointer;
+}
+.payment-methods button.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.payment-actions { display: flex; gap: .6rem; }
+.payment-summary h2 { margin: .5rem 0 1.2rem; }
+.payment-summary div,
+.payment-summary footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: .65rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.payment-summary footer { border: 0; margin-top: .7rem; font-size: 1.1rem; }
+.payment-rejected {
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 1.5rem;
+  border-radius: 50%;
+  background: #fdebec;
+  color: var(--alert);
+  font-size: 2.2rem;
+}
+.delivery-confirm { width: 100%; margin-top: 1.2rem; }
+.delivery-confirmed,
+.tracking-confirmation {
+  margin-top: .8rem;
+  border-radius: 8px;
+  padding: .75rem 1rem;
+  background: color-mix(in srgb, var(--success) 12%, var(--surface));
+  color: var(--success);
+}
+.order-notifications {
+  margin-top: 1.4rem;
+  border-top: 1px solid var(--line);
+  padding-top: 1rem;
+}
+.order-notifications article {
+  border-left: 3px solid var(--accent);
+  background: var(--bg);
+  padding: .65rem .8rem;
+  margin: .5rem 0;
+  border-radius: 0 8px 8px 0;
+}
+.order-notifications article p { margin: .25rem 0 0; color: var(--ink-muted); font-size: .78rem; }
+.simulation-map {
+  margin-top: 1.3rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--surface);
+}
+.simulation-map header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem;
+}
+.simulation-map header b { color: var(--success); font-size: .68rem; }
+.simulation-map header h3 { margin-top: .35rem; }
+.map-canvas {
+  height: 220px;
+  position: relative;
+  overflow: hidden;
+  background:
+    linear-gradient(90deg, transparent 49%, rgba(196,80,31,.08) 50%, transparent 51%),
+    linear-gradient(0deg, transparent 49%, rgba(63,108,81,.08) 50%, transparent 51%),
+    var(--bg);
+  background-size: 80px 80px, 80px 80px, auto;
+}
+.map-road {
+  position: absolute;
+  height: 12px;
+  background: color-mix(in srgb, var(--ink-muted) 18%, var(--surface));
+  border-radius: 999px;
+}
+.road-one { width: 85%; left: 8%; top: 52%; transform: rotate(-8deg); }
+.road-two { width: 60%; left: 22%; top: 38%; transform: rotate(64deg); }
+.map-marker {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 3px solid var(--surface);
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  box-shadow: var(--shadow);
+  transition: left .8s ease;
+}
+.map-marker small {
+  position: absolute;
+  top: 46px;
+  width: 100px;
+  text-align: center;
+  color: var(--ink);
+  font-size: .58rem;
+}
+.restaurant-marker { left: 8%; top: 42%; background: var(--success); }
+.destination-marker { right: 7%; top: 42%; background: #496f98; }
+.courier-marker { left: 8%; top: 62%; }
+.courier-marker.moving { animation: courier-pulse 1.4s infinite alternate; }
+.simulation-map > p { margin: 0; padding: .75rem 1rem; color: var(--ink-muted); font-size: .72rem; }
+@keyframes courier-pulse { to { transform: scale(1.08); } }
+
 :root[data-theme="dark"] body,
 :root[data-theme="dark"] .public-experience,
 :root[data-theme="dark"] .marketing-page,
@@ -1213,6 +1370,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .logo-settings-card { max-width: 360px; }
   .menu-admin-form { grid-template-columns: 190px 1fr; }
   .menu-admin-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .payment-layout { grid-template-columns: 1fr; }
 }
 @media (max-width: 640px) {
   .global-preferences { top: .7rem; right: .7rem; }
@@ -1223,4 +1381,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .menu-field-row { grid-template-columns: 1fr; }
   .menu-admin-grid { grid-template-columns: 1fr; }
   .logo-settings-card { max-width: none; }
+  .payment-layout { margin: 2rem auto; padding: 0 1rem; }
+  .payment-actions { flex-direction: column; }
+  .payment-actions button { width: 100%; }
+  .tracking-steps { grid-template-columns: repeat(3, 1fr); row-gap: 1rem; }
+  .map-canvas { height: 190px; }
 }

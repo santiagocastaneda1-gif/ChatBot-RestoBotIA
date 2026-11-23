@@ -5,6 +5,9 @@ import {
   getPublicRestaurants,
   sendPublicChatMessage,
   trackPublicOrder,
+  simulatePayment,
+  confirmDelivery,
+  getOrderNotifications,
 } from "../api.js";
 import PreferenceControls from "../components/PreferenceControls.jsx";
 import { t, usePreferences } from "../preferences.js";
@@ -259,16 +262,12 @@ function CartPage({ restaurant, cart, total, onQuantity, onBack }) {
 
   if (created) {
     return (
-      <section className="order-result">
-        <span className="success-mark">✓</span>
-        <div className="eyebrow">PEDIDO RECIBIDO</div>
-        <h1>Tu pedido está pendiente.</h1>
-        <p>Guarda este identificador para consultar el estado:</p>
-        <code>{created.tracking_token}</code>
-        <button className="primary-button" onClick={() => window.location.assign("/pedido")}>
-          Consultar seguimiento
-        </button>
-      </section>
+      <SimulatedPayment
+        order={created}
+        total={total}
+        cart={cart}
+        restaurant={restaurant}
+      />
     );
   }
 
@@ -343,18 +342,143 @@ function CartPage({ restaurant, cart, total, onQuantity, onBack }) {
   );
 }
 
+function SimulatedPayment({ order, total, cart, restaurant }) {
+  const [method, setMethod] = useState("Tarjeta demostrativa");
+  const [processing, setProcessing] = useState(false);
+  const [result, setResult] = useState(null);
+
+  const pay = async (approved) => {
+    setProcessing(true);
+    setResult(null);
+    await new Promise((resolve) => window.setTimeout(resolve, 900));
+    try {
+      setResult(await simulatePayment(order.tracking_token, {
+        method,
+        approve: approved,
+      }));
+    } catch (error) {
+      setResult({ error: error.message });
+    } finally {
+      setProcessing(false);
+    }
+  };
+
+  if (result?.approved) {
+    return (
+      <section className="order-result payment-result">
+        <span className="success-mark">✓</span>
+        <div className="eyebrow">PAGO APROBADO · DEMOSTRACIÓN</div>
+        <h1>¡Pago simulado aprobado!</h1>
+        <p>El pedido fue confirmado y comenzará su recorrido automático.</p>
+        <code>{order.tracking_token}</code>
+        <button className="primary-button" onClick={() => window.location.assign("/pedido")}>
+          Consultar seguimiento
+        </button>
+      </section>
+    );
+  }
+
+  if (result && result.error) {
+    return (
+      <section className="order-result payment-result">
+        <div className="eyebrow">RESULTADO DEL PAGO</div>
+        <h1>No se pudo completar</h1>
+        <p className="public-error-inline">{result.error}</p>
+      </section>
+    );
+  }
+
+  if (result?.approved === false) {
+    return (
+      <section className="order-result payment-result">
+        <span className="payment-rejected">×</span>
+        <div className="eyebrow">PAGO RECHAZADO · DEMOSTRACIÓN</div>
+        <h1>El pago fue rechazado</h1>
+        <p>Ninguna cuenta financiera fue utilizada ni se almacenaron datos bancarios.</p>
+        <button className="primary-button" onClick={() => setResult(null)}>
+          Intentar nuevamente
+        </button>
+      </section>
+    );
+  }
+
+  return (
+    <section className="payment-layout">
+      <div className="payment-card">
+        <div className="eyebrow">PASARELA DE DEMOSTRACIÓN</div>
+        <h1>Completa el pago simulado</h1>
+        <p>Esta experiencia no procesa dinero real ni solicita datos financieros.</p>
+        <div className="payment-methods">
+          {["Tarjeta demostrativa", "Billetera de prueba", "Efectivo contra entrega"].map((item) => (
+            <button
+              type="button"
+              className={method === item ? "active" : ""}
+              onClick={() => setMethod(item)}
+              key={item}
+            >
+              {item}
+            </button>
+          ))}
+        </div>
+        <div className="payment-actions">
+          <button className="primary-button" disabled={processing} onClick={() => pay(true)}>
+            {processing ? "Procesando..." : "Simular pago aprobado"}
+          </button>
+          <button className="secondary-button" disabled={processing} onClick={() => pay(false)}>
+            Simular rechazo
+          </button>
+        </div>
+      </div>
+      <aside className="payment-summary">
+        <span className="eyebrow">RESUMEN</span>
+        <h2>{restaurant.name}</h2>
+        {cart.map((item) => (
+          <div key={item.id}>
+            <span>{item.quantity} × {item.name}</span>
+            <strong>{money(item.price * item.quantity)}</strong>
+          </div>
+        ))}
+        <footer>
+          <span>Total</span>
+          <strong>{money(total)}</strong>
+        </footer>
+      </aside>
+    </section>
+  );
+}
+
 function OrderTrackingPage() {
   const [token, setToken] = useState("");
   const [order, setOrder] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [confirming, setConfirming] = useState(false);
+  const [confirmationMessage, setConfirmationMessage] = useState("");
+
+  useEffect(() => {
+    if (!token || token.length < 32) return undefined;
+    if (!order) return undefined;
+    const refresh = async () => {
+      try {
+        setOrder(await trackPublicOrder(token.trim()));
+        setNotifications(await getOrderNotifications(token.trim()));
+      } catch {
+        // Keep the last known state if a temporary refresh fails.
+      }
+    };
+    const interval = window.setInterval(refresh, 5000);
+    return () => window.clearInterval(interval);
+  }, [token, Boolean(order)]);
 
   const lookup = async (event) => {
     event.preventDefault();
     setLoading(true);
     setError("");
     try {
-      setOrder(await trackPublicOrder(token.trim()));
+      const nextOrder = await trackPublicOrder(token.trim());
+      setOrder(nextOrder);
+      setNotifications(await getOrderNotifications(token.trim()));
     } catch (err) {
       setOrder(null);
       setError(err.message);
@@ -367,6 +491,7 @@ function OrderTrackingPage() {
     ["pendiente", "Pendiente"],
     ["aceptado", "Aceptado"],
     ["en_preparacion", "En preparación"],
+    ["listo_despacho", "Listo"],
     ["en_camino", "En camino"],
     ["entregado", "Entregado"],
   ];
@@ -420,9 +545,83 @@ function OrderTrackingPage() {
                 </div>
               ))}
             </div>
+            {order.status === "entregado" && !order.customer_confirmed && (
+              <button
+                className="primary-button delivery-confirm"
+                disabled={confirming}
+                onClick={async () => {
+                  setConfirming(true);
+                  setConfirmationMessage("");
+                  try {
+                    const result = await confirmDelivery(token.trim());
+                    setConfirmationMessage(
+                      result.already_confirmed
+                        ? "La recepción ya estaba confirmada."
+                        : "Recepción confirmada. ¡Gracias por tu compra!",
+                    );
+                    setOrder(await trackPublicOrder(token.trim()));
+                  } catch (err) {
+                    setConfirmationMessage(err.message);
+                  } finally {
+                    setConfirming(false);
+                  }
+                }}
+              >
+                {confirming ? "Confirmando..." : "Confirmar que recibí mi pedido"}
+              </button>
+            )}
+            {order.customer_confirmed && (
+              <div className="delivery-confirmed">✓ Recepción confirmada por el cliente</div>
+            )}
+            {confirmationMessage && (
+              <p className="tracking-confirmation">{confirmationMessage}</p>
+            )}
+            <SimulatedMap status={order.status} />
+            <div className="order-notifications">
+              <h3>Notificaciones</h3>
+              {notifications.length === 0 ? (
+                <p>Aún no hay novedades.</p>
+              ) : notifications.map((notification) => (
+                <article key={notification.id}>
+                  <strong>{notification.title}</strong>
+                  <p>{notification.message}</p>
+                </article>
+              ))}
+            </div>
           </div>
         )}
       </div>
+    </section>
+  );
+}
+
+function SimulatedMap({ status }) {
+  const progress =
+    status === "listo_despacho" ? 18 :
+    status === "en_camino" ? 62 :
+    status === "entregado" ? 100 : 8;
+  return (
+    <section className="simulation-map" aria-label="Mapa simulado de seguimiento">
+      <header>
+        <div>
+          <span className="eyebrow">SIMULACIÓN DE RECORRIDO</span>
+          <h3>Ubicación del domicilio</h3>
+        </div>
+        <b>{status === "entregado" ? "Destino alcanzado" : "Trayecto demostrativo"}</b>
+      </header>
+      <div className="map-canvas">
+        <span className="map-road road-one" />
+        <span className="map-road road-two" />
+        <div className="map-marker restaurant-marker">⌂<small>Restaurante</small></div>
+        <div
+          className={`map-marker courier-marker ${status === "en_camino" ? "moving" : ""}`}
+          style={{ left: `${progress}%` }}
+        >
+          ◉<small>Domiciliario</small>
+        </div>
+        <div className="map-marker destination-marker">⚑<small>Destino</small></div>
+      </div>
+      <p>Las ubicaciones son ficticias y no representan GPS ni seguimiento real.</p>
     </section>
   );
 }

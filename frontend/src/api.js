@@ -120,3 +120,47 @@ export const sendPublicChatMessage = async ({ restaurantId, message, sessionId }
   if (!res.ok) throw new Error(data.detail || "No se pudo responder al mensaje.");
   return data;
 };
+
+export const updateProduct = (productId, product) =>
+  request(`/menu/${productId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(product),
+  });
+
+export const deleteProduct = (productId) =>
+  request(`/menu/${productId}`, { method: "DELETE" });
+
+export const simulatePayment = async (trackingToken, payment) => {
+  const res = await fetch(`${BASE_URL}/orders/${encodeURIComponent(trackingToken)}/payment`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payment),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.detail || "No se pudo procesar el pago.");
+  return data;
+};
+
+export const confirmDelivery = async (trackingToken) => {
+  const res = await fetch(
+    `${BASE_URL}/orders/${encodeURIComponent(trackingToken)}/confirm-delivery`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tracking_token: trackingToken }),
+    },
+  );
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.detail || "No se pudo confirmar la recepción.");
+  return data;
+};
+
+export const getOrderNotifications = async (trackingToken) => {
+  const res = await fetch(
+    `${BASE_URL}/public/orders/${encodeURIComponent(trackingToken)}/notifications`,
+  );
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.detail || "No se pudieron cargar las notificaciones.");
+  return data;
+};

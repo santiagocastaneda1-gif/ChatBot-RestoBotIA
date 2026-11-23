@@ -1,14 +1,21 @@
 """RF02 (crear pedido), RF03 (estado del pedido), RF04 (panel admin)."""
-from datetime import datetime
+from datetime import datetime, timedelta
 from secrets import token_urlsafe
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.core.security import get_current_user
+from app.core.config import settings
 from app.models import db_models
 from app.models.database import get_db
-from app.models.schemas import Order, OrderCreate, OrderStatusUpdate
+from app.models.schemas import (
+    DeliveryConfirmation,
+    Order,
+    OrderCreate,
+    OrderStatusUpdate,
+    PaymentSimulation,
+)
 
 router = APIRouter(prefix="/orders", tags=["orders"])
 
@@ -63,10 +70,14 @@ def create_order(order: OrderCreate, db: Session = Depends(get_db)):
         status="pendiente",
         total=round(total, 2),
         tracking_token=token_urlsafe(32),
+        payment_status="pending",
+        customer_confirmed=False,
+        next_transition_at=None,
     )
     db.add(db_order)
     db.commit()
     db.refresh(db_order)
+    add_order_notification(db, db_order, "pendiente")
 
     for item in order.items:
         db.add(
@@ -115,3 +126,137 @@ def update_order_status(order_id: int, update: OrderStatusUpdate, user: db_model
     db.refresh(db_order)
     # TODO: notificar al cliente por WhatsApp el nuevo estado (HU-03, criterio 2)
     return db_order
+
+
+NOTIFICATION_MESSAGES = {
+    "pendiente": ("Pedido recibido", "Tu pedido fue recibido y está pendiente de confirmación."),
+    "aceptado": ("Pedido confirmado", "El restaurante confirmó tu pedido."),
+    "en_preparacion": ("En preparación", "El restaurante está preparando tu pedido."),
+    "listo_despacho": ("Listo para despacho", "Tu pedido está listo para ser despachado."),
+    "en_camino": ("En camino", "Tu pedido está en camino."),
+    "entregado": ("Pedido entregado", "Tu pedido fue marcado como entregado."),
+    "cancelado": ("Pedido cancelado", "Tu pedido fue cancelado."),
+}
+
+TRANSITIONS = [
+    ("pendiente", "aceptado"),
+    ("aceptado", "en_preparacion"),
+    ("en_preparacion", "listo_despacho"),
+    ("listo_despacho", "en_camino"),
+    ("en_camino", "entregado"),
+]
+
+
+def advance_due_orders(db: Session) -> int:
+    now = datetime.utcnow()
+    due = db.query(db_models.OrderDB).filter(
+        db_models.OrderDB.next_transition_at.isnot(None),
+        db_models.OrderDB.next_transition_at <= now,
+        db_models.OrderDB.payment_status == "approved",
+        db_models.OrderDB.status.notin_(["entregado", "cancelado"]),
+    ).all()
+
+    advanced = 0
+    for order in due:
+        current = order.status
+        next_status = dict(TRANSITIONS).get(current)
+        if not next_status:
+            order.next_transition_at = None
+            continue
+        order.status = next_status
+        order.updated_at = now
+        add_order_notification(db, order, next_status)
+        if next_status != "entregado":
+            order.next_transition_at = now + timedelta(
+                seconds=settings.ORDER_AUTOMATION_SECONDS
+            )
+        else:
+            order.next_transition_at = None
+        advanced += 1
+    if advanced:
+        db.commit()
+    return advanced
+
+
+def add_order_notification(db: Session, order: db_models.OrderDB, event_type: str) -> None:
+    title, message = NOTIFICATION_MESSAGES.get(
+        event_type,
+        (event_type, "El estado de tu pedido cambió."),
+    )
+    existing = db.query(db_models.OrderNotificationDB).filter_by(
+        order_id=order.id, event_type=event_type
+    ).first()
+    if existing:
+        return
+    db.add(db_models.OrderNotificationDB(
+        order_id=order.id,
+        restaurant_id=order.restaurant_id,
+        tracking_token=order.tracking_token,
+        event_type=event_type,
+        title=title,
+        message=message,
+    ))
+
+
+@router.post("/{tracking_token}/payment")
+def simulate_payment(
+    tracking_token: str,
+    payment: PaymentSimulation,
+    db: Session = Depends(get_db),
+):
+    order = db.query(db_models.OrderDB).filter_by(tracking_token=tracking_token).first()
+    if not order:
+        raise HTTPException(status_code=404, detail="Pedido no encontrado")
+    if order.payment_status == "approved":
+        return {
+            "approved": True,
+            "payment_status": "approved",
+            "status": order.status,
+        }
+
+    if payment.approve:
+        order.payment_status = "approved"
+        order.payment_method = payment.method
+        order.status = "aceptado"
+        order.next_transition_at = datetime.utcnow() + timedelta(
+            seconds=settings.ORDER_AUTOMATION_SECONDS
+        )
+        add_order_notification(db, order, "payment_approved")
+        add_order_notification(db, order, "aceptado")
+    else:
+        order.payment_status = "rejected"
+        order.payment_method = payment.method
+        add_order_notification(db, order, "payment_rejected")
+
+    db.commit()
+    db.refresh(order)
+    return {
+        "approved": payment.approve,
+        "payment_status": order.payment_status,
+        "status": order.status,
+        "tracking_token": order.tracking_token,
+    }
+
+
+@router.post("/{tracking_token}/confirm-delivery")
+def confirm_delivery(
+    tracking_token: str,
+    confirmation: DeliveryConfirmation,
+    db: Session = Depends(get_db),
+):
+    if confirmation.tracking_token != tracking_token:
+        raise HTTPException(status_code=400, detail="Identificador de pedido no válido")
+    order = db.query(db_models.OrderDB).filter_by(tracking_token=tracking_token).first()
+    if not order:
+        raise HTTPException(status_code=404, detail="Pedido no encontrado")
+    if order.customer_confirmed:
+        return {"confirmed": True, "status": order.status, "already_confirmed": True}
+    if order.status != "entregado":
+        raise HTTPException(
+            status_code=409,
+            detail="Solo puedes confirmar un pedido que ya fue entregado",
+        )
+    order.customer_confirmed = True
+    add_order_notification(db, order, "customer_confirmed")
+    db.commit()
+    return {"confirmed": True, "status": order.status, "already_confirmed": False}

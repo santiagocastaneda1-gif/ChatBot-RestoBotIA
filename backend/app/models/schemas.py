@@ -26,6 +26,7 @@ class OrderStatus(str, Enum):
     received = "recibido"
     preparing = "en_preparacion"
     on_the_way = "en_camino"
+    ready = "listo_despacho"
     delivered = "entregado"
     cancelled = "cancelado"
 
@@ -53,6 +54,15 @@ class Order(OrderCreate):
 
 class OrderStatusUpdate(BaseModel):
     status: OrderStatus
+
+
+class PaymentSimulation(BaseModel):
+    method: str = Field(min_length=2, max_length=40)
+    approve: bool = True
+
+
+class DeliveryConfirmation(BaseModel):
+    tracking_token: str = Field(min_length=32, max_length=128)
 
 
 # ---------- Cliente ----------

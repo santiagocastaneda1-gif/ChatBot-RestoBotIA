@@ -38,3 +38,19 @@ def update_product(product_id: int, product: Product, user: db_models.UserDB = D
     db.commit()
     db.refresh(db_product)
     return db_product
+
+
+@router.delete("/{product_id}", dependencies=[Depends(require_role("admin"))])
+def delete_product(
+    product_id: int,
+    user: db_models.UserDB = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    db_product = db.query(db_models.ProductDB).filter_by(
+        id=product_id, restaurant_id=user.restaurant_id
+    ).first()
+    if not db_product:
+        raise HTTPException(status_code=404, detail="Producto no encontrado")
+    db.delete(db_product)
+    db.commit()
+    return {"deleted": True, "id": product_id}

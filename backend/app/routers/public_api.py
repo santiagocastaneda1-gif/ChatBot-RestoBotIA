@@ -84,6 +84,8 @@ class PublicOrder(BaseModel):
     created_at: str
     items: list[PublicOrderItem]
     restaurant_name: str
+    payment_status: str
+    customer_confirmed: bool
 
 
 @router.post("/orders/{tracking_token}/lookup", response_model=PublicOrder)
@@ -114,4 +116,36 @@ def lookup_public_order(
         created_at=order.created_at.isoformat(),
         items=result_items,
         restaurant_name=restaurant.name if restaurant else "Restaurante",
+        payment_status=order.payment_status,
+        customer_confirmed=order.customer_confirmed,
     )
+
+
+class PublicNotification(BaseModel):
+    id: int
+    event_type: str
+    title: str
+    message: str
+    is_read: bool
+    created_at: str
+
+
+@router.get("/orders/{tracking_token}/notifications", response_model=list[PublicNotification])
+def list_order_notifications(tracking_token: str, db: Session = Depends(get_db)):
+    order = db.query(db_models.OrderDB).filter_by(tracking_token=tracking_token).first()
+    if not order:
+        raise HTTPException(status_code=404, detail="Pedido no encontrado")
+    notifications = db.query(db_models.OrderNotificationDB).filter_by(
+        order_id=order.id
+    ).order_by(db_models.OrderNotificationDB.created_at.desc()).all()
+    return [
+        PublicNotification(
+            id=n.id,
+            event_type=n.event_type,
+            title=n.title,
+            message=n.message,
+            is_read=n.is_read,
+            created_at=n.created_at.isoformat(),
+        )
+        for n in notifications
+    ]

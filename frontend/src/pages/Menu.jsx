@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { getMenu, createProduct } from "../api.js";
+import { getMenu, createProduct, updateProduct, deleteProduct } from "../api.js";
 import { supabase } from "../supabase.js";
 import { getSession } from "../auth.js";
 
@@ -21,6 +21,7 @@ export default function MenuPage() {
   const [photoPreview, setPhotoPreview] = useState("");
   const [uploading, setUploading] = useState(false);
   const photoInput = useRef(null);
+  const [editingId, setEditingId] = useState(null);
 
   const loadMenu = () => {
     getMenu().then(setProducts).catch((err) => setError(err.message));
@@ -76,12 +77,21 @@ export default function MenuPage() {
         imageUrl = data.publicUrl;
       }
 
-      await createProduct({
-        ...newProduct,
-        price: Number(newProduct.price),
-        image_url: imageUrl,
-      });
+      if (editingId) {
+        await updateProduct(editingId, {
+          ...newProduct,
+          price: Number(newProduct.price),
+          image_url: imageUrl || newProduct.image_url,
+        });
+      } else {
+        await createProduct({
+          ...newProduct,
+          price: Number(newProduct.price),
+          image_url: imageUrl,
+        });
+      }
       setNewProduct(EMPTY_PRODUCT);
+      setEditingId(null);
       setPhotoFile(null);
       setPhotoPreview("");
       if (photoInput.current) photoInput.current.value = "";
@@ -170,8 +180,22 @@ export default function MenuPage() {
             </label>
           </div>
           <button type="submit" className="primary-button" disabled={uploading}>
-            {uploading ? "Guardando..." : "Agregar producto"}
+            {uploading ? "Guardando..." : editingId ? "Guardar cambios" : "Agregar producto"}
           </button>
+          {editingId && (
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={() => {
+                setEditingId(null);
+                setNewProduct(EMPTY_PRODUCT);
+                setPhotoFile(null);
+                setPhotoPreview("");
+              }}
+            >
+              Cancelar edición
+            </button>
+          )}
         </div>
       </form>
 
@@ -198,6 +222,39 @@ export default function MenuPage() {
                 <h3>{product.name}</h3>
                 <p>{product.description || "Sin descripción"}</p>
                 <strong>${Number(product.price).toFixed(2)}</strong>
+                <div className="menu-admin-actions">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingId(product.id);
+                      setNewProduct({
+                        name: product.name,
+                        description: product.description || "",
+                        price: product.price,
+                        available: product.available,
+                        image_url: product.image_url || null,
+                      });
+                      setPhotoPreview(product.image_url || "");
+                    }}
+                  >
+                    Editar
+                  </button>
+                  <button
+                    type="button"
+                    className="danger"
+                    onClick={async () => {
+                      if (!window.confirm(`¿Eliminar "${product.name}"?`)) return;
+                      try {
+                        await deleteProduct(product.id);
+                        loadMenu();
+                      } catch (err) {
+                        setError(err.message);
+                      }
+                    }}
+                  >
+                    Eliminar
+                  </button>
+                </div>
               </div>
             </article>
           ))}

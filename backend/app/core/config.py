@@ -36,6 +36,7 @@ class Settings(BaseSettings):
     LLM_API_KEY: str = "CHANGE_ME"
     OPENAI_API_KEY: str = ""
     OPENAI_MODEL: str = "gpt-4o-mini"
+    ORDER_AUTOMATION_SECONDS: int = 30
 
     # --- Reglas de negocio ---
     RESTAURANT_NAME: str = "Mi Restaurante"

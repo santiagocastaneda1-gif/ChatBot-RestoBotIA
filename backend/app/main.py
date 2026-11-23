@@ -6,6 +6,8 @@ pedidos, la autenticación y el panel de administración en React.
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import inspect, text
+import threading
+import time
 
 from app.core.config import settings
 from app.models import db_models
@@ -49,6 +51,16 @@ def _ensure_restaurant_columns() -> None:
         order_columns = {column["name"] for column in inspector.get_columns("orders")}
         if "tracking_token" not in order_columns:
             connection.execute(text("ALTER TABLE orders ADD COLUMN tracking_token VARCHAR"))
+        if "payment_status" not in order_columns:
+            connection.execute(text("ALTER TABLE orders ADD COLUMN payment_status VARCHAR DEFAULT 'pending'"))
+        if "payment_method" not in order_columns:
+            connection.execute(text("ALTER TABLE orders ADD COLUMN payment_method VARCHAR"))
+        if "customer_confirmed" not in order_columns:
+            connection.execute(text("ALTER TABLE orders ADD COLUMN customer_confirmed BOOLEAN DEFAULT FALSE"))
+        if "next_transition_at" not in order_columns:
+            connection.execute(text("ALTER TABLE orders ADD COLUMN next_transition_at TIMESTAMP"))
+        if "updated_at" not in order_columns:
+            connection.execute(text("ALTER TABLE orders ADD COLUMN updated_at TIMESTAMP"))
 
         conversation_columns = {column["name"] for column in inspector.get_columns("conversation_states")}
         if "session_id" not in conversation_columns:
@@ -86,6 +98,22 @@ app.include_router(whatsapp.router)
 app.include_router(menu.router)
 app.include_router(orders.router)
 app.include_router(conversations.router)
+
+
+@app.on_event("startup")
+def start_order_automation() -> None:
+    def worker() -> None:
+        while True:
+            db = SessionLocal()
+            try:
+                orders.advance_due_orders(db)
+            except Exception:
+                pass
+            finally:
+                db.close()
+            time.sleep(max(5, min(settings.ORDER_AUTOMATION_SECONDS, 30)))
+
+    threading.Thread(target=worker, daemon=True, name="order-automation").start()
 
 
 @app.get("/")
