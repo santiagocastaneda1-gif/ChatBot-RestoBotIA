@@ -1,5 +1,6 @@
 import json
 import logging
+import time
 from secrets import token_urlsafe
 
 import requests
@@ -13,6 +14,40 @@ from app.models.database import get_db
 
 router = APIRouter(prefix="/public/chat", tags=["public-chat"])
 logger = logging.getLogger("restobot.ai")
+
+MAX_OPENAI_ATTEMPTS = 3
+
+
+def parse_retry_after(response: requests.Response) -> float:
+    header = response.headers.get("Retry-After")
+    if not header:
+        return 0
+    try:
+        return max(0, min(float(header), 30))
+    except (TypeError, ValueError):
+        return 0
+
+
+def openai_error_detail(http_status: int, error_code: str, error_type: str) -> str:
+    if http_status == 401:
+        return "La clave de OpenAI no es válida o no está autorizada."
+    if http_status == 429:
+        if error_code in ("insufficient_quota", "credit_balance_exhausted"):
+            return "El proveedor de IA no tiene crédito disponible; revisa la facturación de la cuenta."
+        if error_code == "server_is_overloaded":
+            return "OpenAI está temporalmente sobrecargado. Intenta nuevamente en unos segundos."
+        if error_code == "rate_limit_exceeded":
+            return "Se alcanzó temporalmente el límite de solicitudes de OpenAI. Intenta nuevamente."
+        return "Se alcanzó temporalmente un límite de OpenAI. Intenta nuevamente."
+    if http_status in (500, 502, 503, 504):
+        return "OpenAI está temporalmente indisponible. Intenta nuevamente en unos segundos."
+    if error_code in ("model_not_found", "invalid_model"):
+        return "El modelo configurado no está disponible para esta cuenta."
+    if error_type == "invalid_request_error":
+        return "La solicitud al proveedor de IA contiene parámetros no válidos."
+    if http_status == 400:
+        return "OpenAI rechazó los parámetros de la solicitud."
+    return "OpenAI rechazó la solicitud."
 
 
 class ChatRequest(BaseModel):
@@ -109,56 +144,83 @@ def chat(payload: ChatRequest, db: Session = Depends(get_db)):
     messages.extend(history)
     messages.append({"role": "user", "content": payload.message})
 
-    try:
-        response = requests.post(
-            "https://api.openai.com/v1/chat/completions",
-            headers={
-                "Authorization": f"Bearer {settings.OPENAI_API_KEY}",
-                "Content-Type": "application/json",
-            },
-            json={
-                "model": settings.OPENAI_MODEL,
-                "messages": messages,
-                "temperature": 0.2,
-                "max_tokens": 500,
-            },
-            timeout=30,
-        )
-    except requests.RequestException as exc:
-        raise HTTPException(status_code=502, detail="No fue posible contactar al proveedor de IA") from exc
+    response = None
+    for attempt in range(MAX_OPENAI_ATTEMPTS):
+        try:
+            response = requests.post(
+                "https://api.openai.com/v1/chat/completions",
+                headers={
+                    "Authorization": f"Bearer {settings.OPENAI_API_KEY}",
+                    "Content-Type": "application/json",
+                },
+                json={
+                    "model": settings.OPENAI_MODEL,
+                    "messages": messages,
+                    "temperature": 0.2,
+                    "max_tokens": 500,
+                },
+                timeout=30,
+            )
+        except requests.RequestException as exc:
+            if attempt < MAX_OPENAI_ATTEMPTS - 1:
+                time.sleep(min(2 ** attempt, 8))
+                continue
+            logger.error(
+                "OpenAI transport failure attempt=%s error=%s",
+                attempt + 1,
+                exc.__class__.__name__,
+            )
+            raise HTTPException(
+                status_code=502,
+                detail="No fue posible contactar al proveedor de IA.",
+            ) from exc
 
-    if response.status_code != 200:
+        if response.status_code == 200:
+            break
+
         try:
             provider_error = response.json()
             error = provider_error.get("error", {})
         except ValueError:
             error = {}
-            provider_error = {}
         error_code = error.get("code") or "unknown"
         error_type = error.get("type") or "unknown"
         error_message = error.get("message") or "OpenAI returned an unknown error"
+
         logger.warning(
-            "OpenAI request failed http_status=%s error_code=%s error_type=%s",
+            "OpenAI request failed http_status=%s error_code=%s error_type=%s error_message=%s",
             response.status_code,
             error_code,
             error_type,
+            error_message,
         )
-        if response.status_code == 401:
-            detail = "La clave de OpenAI no es válida o no está autorizada."
-        elif response.status_code == 429:
-            if error_code in ("insufficient_quota", "billing_hard_limit_reached"):
-                detail = "El proveedor de IA no tiene crédito disponible."
-            else:
-                detail = "El proveedor de IA está limitando las solicitudes temporalmente."
-        elif error_code in ("model_not_found", "invalid_model"):
-            detail = "El modelo configurado no está disponible para esta cuenta."
-        elif error_type in ("invalid_request_error",):
-            detail = "La solicitud al proveedor de IA contiene parámetros no válidos."
-        else:
-            detail = "El proveedor de IA rechazó la solicitud."
+
+        is_temporary = (
+            response.status_code in (500, 502, 503, 504)
+            or (
+                response.status_code == 429
+                and error_code in ("rate_limit_exceeded", "server_is_overloaded")
+            )
+        )
+        if is_temporary and attempt < MAX_OPENAI_ATTEMPTS - 1:
+            retry_after = parse_retry_after(response)
+            delay = retry_after if retry_after > 0 else min(2 ** attempt, 8)
+            time.sleep(delay)
+            continue
+
         raise HTTPException(
             status_code=502,
-            detail=detail,
+            detail=openai_error_detail(
+                response.status_code,
+                error_code,
+                error_type,
+            ),
+        )
+
+    if response is None or response.status_code != 200:
+        raise HTTPException(
+            status_code=502,
+            detail="OpenAI no pudo completar la solicitud después de los reintentos.",
         )
 
     reply = response.json()["choices"][0]["message"]["content"].strip()

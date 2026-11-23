@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   createPublicOrder,
   getPublicMenu,
@@ -638,11 +638,13 @@ function ChatWidget({ restaurant }) {
   ]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const inFlight = useRef(false);
 
   const send = async (event) => {
     event.preventDefault();
     const text = message.trim();
-    if (!text || loading) return;
+    if (!text || loading || inFlight.current) return;
+    inFlight.current = true;
     setMessages((current) => [...current, { role: "user", content: text }]);
     setMessage("");
     setLoading(true);
@@ -665,6 +667,7 @@ function ChatWidget({ restaurant }) {
     } catch (err) {
       setError(err.message);
     } finally {
+      inFlight.current = false;
       setLoading(false);
     }
   };
