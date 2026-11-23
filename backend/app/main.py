@@ -118,4 +118,10 @@ def start_order_automation() -> None:
 
 @app.get("/")
 def health_check():
-    return {"status": "ok", "service": "RestoBot IA"}
+    return {
+        "status": "ok",
+        "service": "RestoBot IA",
+        "ai_provider": "gemini",
+        "ai_model": settings.GEMINI_MODEL,
+        "gemini_configured": bool(settings.GEMINI_API_KEY),
+    }
