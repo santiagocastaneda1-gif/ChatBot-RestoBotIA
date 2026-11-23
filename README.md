@@ -85,6 +85,21 @@ The backend is a FastAPI service organized around domain routers and services:
 - Conversation and natural-language processing services.
 - Database models and request/response schemas.
 
+### Gemini chatbot configuration
+
+The FastAPI backend uses the official `google-genai` SDK. Set
+`GEMINI_API_KEY` in the backend process environment (or in `backend\.env`
+when starting the backend from that directory). Set `GEMINI_MODEL` to override
+the default `gemini-3.8-flash`. An existing environment variable takes
+precedence over the default. Configure both variables in the backend hosting
+environment as well; never put the API key in the frontend.
+
+The model must be available to the Google project associated with the key.
+The `gemini_configured` health field only indicates that a nonblank key is
+present; it does not verify the key or a successful Gemini request. Restart the
+backend after changing its environment. Deployment is a separate manual step.
+See the [official model documentation](https://ai.google.dev/gemini-api/docs/models/gemini-3.8-flash).
+
 The frontend communicates with the backend through a small API client that
 centralizes authenticated requests, unauthorized-session handling, and
 restaurant operations.

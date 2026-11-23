@@ -123,5 +123,5 @@ def health_check():
         "service": "RestoBot IA",
         "ai_provider": "gemini",
         "ai_model": settings.GEMINI_MODEL,
-        "gemini_configured": bool(settings.GEMINI_API_KEY),
+        "gemini_configured": bool(settings.GEMINI_API_KEY.strip()),
     }

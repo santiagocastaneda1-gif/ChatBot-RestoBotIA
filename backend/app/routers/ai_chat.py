@@ -3,6 +3,7 @@ import logging
 import time
 from secrets import token_urlsafe
 
+import httpx
 from fastapi import APIRouter, Depends, HTTPException
 from google import genai
 from google.genai import errors as gemini_errors
@@ -21,21 +22,32 @@ MAX_GEMINI_ATTEMPTS = 3
 
 def gemini_error_detail(status_code: int, error_message: str) -> str:
     normalized = (error_message or "").lower()
-    if status_code in (401, 403):
-        if "api key" in normalized or "credential" in normalized or "permission" in normalized:
-            return "La clave de Gemini no es válida o no está autorizada."
-        return "Gemini no permitió esta solicitud."
+    if status_code == 400 and any(token in normalized for token in (
+        "api key not valid", "api_key_invalid", "invalid api key", "api key expired",
+    )):
+        return "La clave de Gemini no es válida o no está autorizada."
+    if status_code == 401:
+        return "La clave de Gemini no es válida o no está autorizada."
+    if status_code == 403:
+        return "La clave o el proyecto de Gemini no tiene permiso para esta solicitud."
     if status_code == 429:
         if any(token in normalized for token in (
-            "quota",
             "billing",
             "credit",
-            "resource exhausted",
             "limit: 0",
-        )) and "rate" not in normalized:
+            "quota_exceeded",
+            "perday",
+            "per_day",
+            "per day",
+            "daily",
+        )):
             return "Se agotó la cuota de Gemini. Revisa los límites y la facturación de Google."
-        return "Se alcanzó temporalmente el límite de solicitudes de Gemini. Intenta nuevamente."
-    if status_code in (404, 400):
+        return "Gemini alcanzó un límite de solicitudes o cuota. Intenta nuevamente y revisa los límites si persiste."
+    if status_code == 402:
+        return "Se agotaron los créditos de Gemini. Revisa la facturación de Google."
+    if status_code == 404:
+        return "El modelo Gemini configurado no está disponible."
+    if status_code == 400:
         if "model" in normalized:
             return "El modelo Gemini configurado no está disponible."
         return "Gemini rechazó los parámetros de la solicitud."
@@ -111,7 +123,7 @@ def chat(payload: ChatRequest, db: Session = Depends(get_db)):
                 "customer_confirmed": order.customer_confirmed,
             }
 
-    if not settings.GEMINI_API_KEY:
+    if not settings.GEMINI_API_KEY.strip():
         raise HTTPException(
             status_code=503,
             detail="El asistente de IA no está configurado. Falta GEMINI_API_KEY.",
@@ -150,14 +162,16 @@ def chat(payload: ChatRequest, db: Session = Depends(get_db)):
     reply = None
     for attempt in range(MAX_GEMINI_ATTEMPTS):
         try:
+            generation_config = {
+                "system_instruction": system_prompt,
+                "max_output_tokens": 500,
+            }
+            if not settings.GEMINI_MODEL.startswith("gemini-3.8-flash"):
+                generation_config["temperature"] = 0.2
             response = client.models.generate_content(
                 model=settings.GEMINI_MODEL,
                 contents=contents,
-                config=types.GenerateContentConfig(
-                    system_instruction=system_prompt,
-                    temperature=0.2,
-                    max_output_tokens=500,
-                ),
+                config=types.GenerateContentConfig(**generation_config),
             )
             reply = (response.text or "").strip()
             if not reply:
@@ -165,35 +179,21 @@ def chat(payload: ChatRequest, db: Session = Depends(get_db)):
             break
         except gemini_errors.APIError as exc:
             status_code = int(getattr(exc, "code", 500) or 500)
-            response_json = getattr(exc, "response_json", {}) or {}
-            if isinstance(response_json, dict):
-                error_object = response_json.get("error", {})
-                error_message = (
-                    error_object.get("message")
-                    if isinstance(error_object, dict)
-                    else str(error_object)
-                ) or str(exc)
-            else:
-                error_message = str(exc)
+            error_message = json.dumps(exc.details, ensure_ascii=False, default=str)
+            detail = gemini_error_detail(status_code, error_message)
             logger.warning(
-                "Gemini request failed http_status=%s error_message=%s",
-                status_code,
-                error_message,
+                "Gemini request failed http_status=%s category=%s", status_code, detail
             )
-            quota_exhausted = (
-                "quota" in error_message.lower()
-                or "billing" in error_message.lower()
-                or "resource exhausted" in error_message.lower()
-            )
+            quota_exhausted = detail.startswith("Se agotó la cuota")
             temporary = status_code in (429, 500, 503, 504) and not quota_exhausted
             if temporary and attempt < MAX_GEMINI_ATTEMPTS - 1:
                 time.sleep(min(2 ** attempt, 8))
                 continue
             raise HTTPException(
                 status_code=502,
-                detail=gemini_error_detail(status_code, error_message),
+                detail=detail,
             ) from exc
-        except (ConnectionError, TimeoutError) as exc:
+        except (httpx.RequestError, ConnectionError, TimeoutError) as exc:
             if attempt < MAX_GEMINI_ATTEMPTS - 1:
                 time.sleep(min(2 ** attempt, 8))
                 continue

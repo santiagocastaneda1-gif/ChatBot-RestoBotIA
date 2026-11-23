@@ -31,7 +31,7 @@ class Settings(BaseSettings):
     # --- NLP / LLM ---
     # Motor de IA: Google Gemini mediante el SDK oficial google-genai.
     GEMINI_API_KEY: str = ""
-    GEMINI_MODEL: str = "gemini-2.5-flash"
+    GEMINI_MODEL: str = "gemini-3.8-flash"
     LLM_PROVIDER: str = ""
     LLM_API_KEY: str = ""
     ORDER_AUTOMATION_SECONDS: int = 30
