@@ -27,11 +27,11 @@ class GeminiChatTests(unittest.TestCase):
         )
         self.db = MagicMock()
         restaurant_query = MagicMock()
-        restaurant_query.filter_by.return_value.first.return_value = self.restaurant
+        restaurant_query.options.return_value.filter_by.return_value.first.return_value = self.restaurant
         conversation_query = MagicMock()
         conversation_query.filter_by.return_value.first.return_value = self.conversation
         product_query = MagicMock()
-        product_query.filter_by.return_value.order_by.return_value.all.return_value = [
+        product_query.options.return_value.filter_by.return_value.order_by.return_value.all.return_value = [
             SimpleNamespace(name="Plato", description="", price=12, available=True)
         ]
         self.db.query.side_effect = [restaurant_query, conversation_query, product_query]
@@ -106,11 +106,11 @@ class GeminiChatTests(unittest.TestCase):
 
     def setUp_queries(self):
         restaurant_query = MagicMock()
-        restaurant_query.filter_by.return_value.first.return_value = self.restaurant
+        restaurant_query.options.return_value.filter_by.return_value.first.return_value = self.restaurant
         conversation_query = MagicMock()
         conversation_query.filter_by.return_value.first.return_value = self.conversation
         product_query = MagicMock()
-        product_query.filter_by.return_value.order_by.return_value.all.return_value = []
+        product_query.options.return_value.filter_by.return_value.order_by.return_value.all.return_value = []
         self.db.query.side_effect = [restaurant_query, conversation_query, product_query]
 
     def test_transport_failure_is_handled(self):

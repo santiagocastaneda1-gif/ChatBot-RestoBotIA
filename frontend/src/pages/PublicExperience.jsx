@@ -3,7 +3,7 @@ import {
   createPublicOrder,
   getPublicMenu,
   getPublicRestaurants,
-  sendPublicChatMessage,
+  streamPublicChatMessage,
   trackPublicOrder,
   simulatePayment,
   confirmDelivery,
@@ -131,7 +131,7 @@ export default function PublicExperiencePage() {
       {view === "tracking" && <OrderTrackingPage />}
 
       {selected && (
-        <ChatWidget restaurant={selected} />
+        <ChatWidget key={selected.id} restaurant={selected} cart={cart} />
       )}
     </main>
   );
@@ -626,7 +626,7 @@ function SimulatedMap({ status }) {
   );
 }
 
-function ChatWidget({ restaurant }) {
+function ChatWidget({ restaurant, cart }) {
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState("");
   const [sessionId, setSessionId] = useState("");
@@ -639,37 +639,57 @@ function ChatWidget({ restaurant }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const inFlight = useRef(false);
+  const controller = useRef(null);
+  const mounted = useRef(true);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      controller.current?.abort();
+    };
+  }, []);
 
   const send = async (event) => {
     event.preventDefault();
     const text = message.trim();
     if (!text || loading || inFlight.current) return;
     inFlight.current = true;
-    setMessages((current) => [...current, { role: "user", content: text }]);
+    controller.current = new AbortController();
+    setMessages((current) => [...current, { role: "user", content: text }, { role: "assistant", content: "" }]);
     setMessage("");
     setLoading(true);
     setError("");
     try {
-      const response = await sendPublicChatMessage({
+      const response = await streamPublicChatMessage({
         restaurantId: restaurant.id,
         message: text,
         sessionId,
-      });
-      setSessionId(response.session_id);
-      setMessages((current) => [
-        ...current,
-        {
-          role: "assistant",
-          content: response.reply,
-          needsHuman: response.needs_human,
+        cart,
+        signal: controller.current.signal,
+        onChunk: (chunk) => {
+          if (!mounted.current) return;
+          setMessages((current) => current.map((item, index) =>
+            index === current.length - 1 ? { ...item, content: item.content + chunk } : item
+          ));
         },
-      ]);
+      });
+      if (mounted.current) setSessionId(response.session_id);
     } catch (err) {
-      setError(err.message);
+      if (mounted.current) {
+        setMessages((current) => current.slice(0, -1));
+        setError(err.name === "AbortError" ? "La respuesta fue cancelada." : err.message);
+      }
     } finally {
       inFlight.current = false;
-      setLoading(false);
+      controller.current = null;
+      if (mounted.current) setLoading(false);
     }
+  };
+
+  const toggleChat = () => {
+    if (open) controller.current?.abort();
+    setOpen((value) => !value);
   };
 
   return (
@@ -684,15 +704,15 @@ function ChatWidget({ restaurant }) {
                 <small>Atención inteligente</small>
               </div>
             </div>
-            <button aria-label="Cerrar chat" onClick={() => setOpen(false)}>×</button>
+            <button aria-label="Cerrar chat" onClick={toggleChat}>×</button>
           </header>
           <div className="chat-messages">
-            {messages.map((item, index) => (
+            {messages.filter((item) => item.content).map((item, index) => (
               <div className={`chat-message ${item.role}`} key={`${item.role}-${index}`}>
                 {item.content}
               </div>
             ))}
-            {loading && <div className="chat-message assistant">Escribiendo...</div>}
+            {loading && <div className="chat-message assistant" role="status">Escribiendo...</div>}
             {error && <div className="chat-error">{error}</div>}
           </div>
           <form onSubmit={send}>
@@ -706,7 +726,7 @@ function ChatWidget({ restaurant }) {
           </form>
         </section>
       )}
-      <button className="chat-fab" onClick={() => setOpen((value) => !value)} aria-label="Abrir asistente">
+      <button className="chat-fab" onClick={toggleChat} aria-label={open ? "Cerrar asistente" : "Abrir asistente"}>
         {open ? "×" : "✦"}
       </button>
     </>

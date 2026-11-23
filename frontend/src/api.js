@@ -121,6 +121,68 @@ export const sendPublicChatMessage = async ({ restaurantId, message, sessionId }
   return data;
 };
 
+export const streamPublicChatMessage = async ({ restaurantId, message, sessionId, cart, signal, onChunk }) => {
+  const started = performance.now();
+  const res = await fetch(`${BASE_URL}/public/chat/stream`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
+    body: JSON.stringify({
+      restaurant_id: restaurantId, message, session_id: sessionId,
+      cart: cart.map((item) => ({ product_id: item.id, quantity: item.quantity })),
+    }),
+    signal,
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.detail || "No se pudo responder al mensaje.");
+  }
+  if (!res.body || !res.headers.get("content-type")?.includes("text/event-stream")) {
+    throw new Error("El servidor no pudo iniciar la respuesta en vivo.");
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let result = null;
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      buffer = (buffer + decoder.decode(value, { stream: !done })).replace(/\r\n/g, "\n");
+      let end;
+      while ((end = buffer.indexOf("\n\n")) !== -1) {
+        const event = buffer.slice(0, end);
+        buffer = buffer.slice(end + 2);
+        const name = event.split("\n").find((line) => line.startsWith("event:"))?.slice(6).trim();
+        const data = event.split("\n").filter((line) => line.startsWith("data:"))
+          .map((line) => line.slice(5).trimStart()).join("\n");
+        if (!data) continue;
+        let payload;
+        try {
+          payload = JSON.parse(data);
+        } catch {
+          throw new Error("El servidor envió una respuesta inválida.");
+        }
+        if (name === "chunk") {
+          if (typeof payload.text !== "string") throw new Error("El servidor envió una respuesta inválida.");
+          onChunk(payload.text);
+        }
+        if (name === "error") throw new Error(payload.detail || "No se pudo responder al mensaje.");
+        if (name === "done") result = payload;
+      }
+      if (done) break;
+    }
+    if (!result || typeof result.session_id !== "string") {
+      throw new Error("La conexión se interrumpió antes de completar la respuesta.");
+    }
+    console.info("chat_stage=frontend_complete request_id=" + result.request_id +
+      " elapsed_ms=" + (performance.now() - started).toFixed(1));
+    return result;
+  } finally {
+    await reader.cancel().catch(() => {});
+    reader.releaseLock();
+  }
+};
+
 export const updateProduct = (productId, product) =>
   request(`/menu/${productId}`, {
     method: "PATCH",

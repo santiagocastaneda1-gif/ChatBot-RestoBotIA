@@ -100,6 +100,25 @@ present; it does not verify the key or a successful Gemini request. Restart the
 backend after changing its environment. Deployment is a separate manual step.
 See the [official model documentation](https://ai.google.dev/gemini-api/docs/models/gemini-3.8-flash).
 
+The customer widget uses `POST /public/chat/stream`: SSE `chunk` events contain
+incremental text, `done` confirms that the complete response was saved, and
+`error` reports an interrupted request. The original `POST /public/chat` JSON
+endpoint remains available. A cancelled or failed stream does not save partial
+text. Streaming makes the first text visible sooner; it does not guarantee a
+shorter total generation time. The streaming request has a 60-second Gemini
+timeout and does not retry automatically.
+
+Backend `restobot.ai` logs report elapsed milliseconds for receipt, database
+queries, prompt preparation, the first chunk, Gemini completion, and stream
+completion, without message text or credentials. The browser logs the elapsed
+time to receive the completed stream. The complete current tenant menu is still
+sent to Gemini on each turn: a per-process cache cannot safely reflect edits
+made by other serverless instances or directly in Supabase. History is limited
+to the most recent 12 messages; order context requires a tracking token.
+The widget also sends the current cart's product IDs and quantities; the
+backend resolves product details and prices only against that restaurant's
+current menu, without changing the cart or order.
+
 The frontend communicates with the backend through a small API client that
 centralizes authenticated requests, unauthorized-session handling, and
 restaurant operations.
