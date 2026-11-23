@@ -47,6 +47,9 @@ export async function login(email, password) {
     role: profile.role,
     restaurantId: profile.restaurant_id,
     restaurantName: profile.restaurant,
+    isActive: profile.is_active,
+    description: profile.description,
+    logoUrl: profile.logo_url,
   };
   localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
   return session;

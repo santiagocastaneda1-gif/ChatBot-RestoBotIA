@@ -24,7 +24,9 @@ export default function LoginPage({ onLogin, onBack }) {
 
   return (
     <div className="login-screen">
-      {onBack && <button className="back-link login-back" onClick={onBack}>← Volver a RestoBot IA</button>}
+      {onBack && (
+        <button className="back-link login-back" onClick={onBack}>← Volver a RestoBot AI</button>
+      )}
       <div className="login-brand">
         <span className="login-brand-mark">✦</span>
         <div className="login-brand-name"><strong>RestoBot</strong> <em>IA</em></div>

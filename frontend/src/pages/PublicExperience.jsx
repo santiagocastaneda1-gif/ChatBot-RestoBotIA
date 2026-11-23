@@ -72,11 +72,12 @@ export default function PublicExperiencePage() {
   return (
     <main className="public-experience">
       <header className="public-nav">
-        <button className="brand-lockup" onClick={() => setView("restaurants")}>
+        <button className="brand-lockup" onClick={() => window.location.assign("/")}>
           <span className="brand-symbol">✦</span>
           <span><strong>RestoBot</strong> <em>AI</em></span>
         </button>
         <nav>
+          <button onClick={() => window.location.assign("/")}>Inicio</button>
           <button onClick={() => setView("restaurants")}>Restaurantes</button>
           {cart.length > 0 && <button onClick={() => setView("cart")}>Carrito ({cart.length})</button>}
           <button onClick={() => setView("tracking")}>Seguir pedido</button>
@@ -142,7 +143,13 @@ function RestaurantDirectory({ restaurants, loading, onSelect }) {
         <div className="restaurant-grid">
           {restaurants.map((restaurant) => (
             <button className="restaurant-card" key={restaurant.id} onClick={() => onSelect(restaurant)}>
-              <div className="restaurant-card-cover"><span>✦</span></div>
+              <div className="restaurant-card-cover">
+                {restaurant.logo_url ? (
+                  <img src={restaurant.logo_url} alt={`Logo de ${restaurant.name}`} />
+                ) : (
+                  <span aria-label="Logo predeterminado">✦</span>
+                )}
+              </div>
               <div className="restaurant-card-body">
                 <small>{restaurant.business_type}</small>
                 <h2>{restaurant.name}</h2>
@@ -160,11 +167,16 @@ function RestaurantDirectory({ restaurants, loading, onSelect }) {
 function RestaurantMenu({ restaurant, menu, loading, cartCount, onAdd, onCart }) {
   return (
     <section className="public-menu">
-      <button className="public-back" onClick={() => window.history.length > 1 ? window.location.assign("/explorar") : null}>
+      <button className="public-back" onClick={() => window.location.assign("/explorar")}>
         ← Todos los restaurantes
       </button>
       <div className="public-menu-heading">
         <div>
+          {restaurant.logo_url ? (
+            <img className="restaurant-menu-logo" src={restaurant.logo_url} alt={`Logo de ${restaurant.name}`} />
+          ) : (
+            <div className="restaurant-menu-logo default">✦</div>
+          )}
           <small>{restaurant.business_type}</small>
           <h1>{restaurant.name}</h1>
           <p>{restaurant.description || "Menu disponible para pedidos."}</p>

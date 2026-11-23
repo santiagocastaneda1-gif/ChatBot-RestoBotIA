@@ -9,9 +9,9 @@ const plans = [
   { name: "Multi-sucursal", price: "119", text: "Controla varios locales desde un solo lugar.", items: ["Todo lo de Crecimiento", "Hasta 5 sucursales", "Soporte prioritario"] },
 ];
 
-export default function LandingPage({ onLogin }) {
-  const [view, setView] = useState("landing");
-  if (view === "login") return <LoginPage onLogin={onLogin} onBack={() => setView("landing")} />;
+export default function LandingPage({ onLogin, initialView = "landing" }) {
+  const [view, setView] = useState(initialView);
+  if (view === "login") return <LoginPage onLogin={onLogin} onBack={() => window.location.assign("/")} />;
   if (view === "setup") return <Setup onBack={() => setView("landing")} />;
   return (
     <div className="marketing-page">

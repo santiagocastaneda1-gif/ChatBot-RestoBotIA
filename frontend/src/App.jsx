@@ -9,12 +9,14 @@ import HandoffPage from "./pages/Handoff.jsx";
 import PublicExperiencePage from "./pages/PublicExperience.jsx";
 import ExperienceChooserPage from "./pages/ExperienceChooser.jsx";
 import { deleteAccount } from "./api.js";
+import RestaurantSettingsPage from "./pages/RestaurantSettings.jsx";
 
 const ALL_TABS = {
   dashboard: { label: "Dashboard", icon: "◆", Component: DashboardPage, roles: ["admin", "staff"] },
   orders: { label: "Pedidos", icon: "▤", Component: OrdersPage, roles: ["admin", "staff"] },
   menu: { label: "Menú", icon: "☰", Component: MenuPage, roles: ["admin"] },
   handoff: { label: "Atención humana", icon: "●", Component: HandoffPage, roles: ["admin"] },
+  settings: { label: "Mi restaurante", icon: "✦", Component: RestaurantSettingsPage, roles: ["admin"] },
 };
 
 export default function App() {
@@ -28,7 +30,12 @@ export default function App() {
       return <PublicExperiencePage />;
     }
     if (path === "/login" || path === "/crear-restaurante") {
-      return <LandingPage onLogin={setSession} />;
+      return (
+        <LandingPage
+          onLogin={setSession}
+          initialView={path === "/login" ? "login" : "setup"}
+        />
+      );
     }
     return <ExperienceChooserPage />;
   }
@@ -40,6 +47,7 @@ export default function App() {
   const handleLogout = () => {
     clearSession();
     setSession(null);
+    window.history.replaceState({}, "", "/");
   };
 
   const handleDeleteAccount = async () => {
@@ -59,7 +67,7 @@ export default function App() {
         <div className="sidebar-brand">
           <span className="sidebar-mark">✦</span>
           <div>
-            <strong>RestoBot <em>IA</em></strong>
+            <strong>RestoBot <em>AI</em></strong>
             <span className="sidebar-subtitle">Centro de operaciones</span>
           </div>
         </div>

@@ -14,6 +14,7 @@ class PublicRestaurant(BaseModel):
     name: str
     business_type: str
     description: str | None = None
+    logo_url: str | None = None
 
 
 class PublicProduct(BaseModel):
@@ -35,6 +36,7 @@ def list_active_restaurants(db: Session = Depends(get_db)):
             name=r.name,
             business_type=r.business_type,
             description=r.description,
+            logo_url=r.logo_url,
         )
         for r in restaurants
     ]

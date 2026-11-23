@@ -58,6 +58,9 @@ def current_profile(user: db_models.UserDB = Depends(get_current_user)):
         "role": user.role,
         "restaurant_id": user.restaurant_id,
         "restaurant": user.restaurant.name if user.restaurant else None,
+        "is_active": user.restaurant.is_active,
+        "description": user.restaurant.description,
+        "logo_url": user.restaurant.logo_url,
     }
 
 
@@ -74,6 +77,8 @@ def update_restaurant(
         raise HTTPException(status_code=404, detail="Restaurante no encontrado")
     restaurant.is_active = payload.is_active
     restaurant.description = payload.description
+    if payload.logo_url is not None:
+        restaurant.logo_url = payload.logo_url
     db.commit()
     db.refresh(restaurant)
     return {

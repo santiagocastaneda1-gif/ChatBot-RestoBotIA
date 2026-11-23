@@ -77,3 +77,4 @@ class RestaurantRegistration(BaseModel):
 class RestaurantSettingsUpdate(BaseModel):
     is_active: bool
     description: Optional[str] = Field(default=None, max_length=500)
+    logo_url: Optional[str] = Field(default=None, max_length=2048)

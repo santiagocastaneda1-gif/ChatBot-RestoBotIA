@@ -39,6 +39,8 @@ def _ensure_restaurant_columns() -> None:
             connection.execute(text("ALTER TABLE restaurants ADD COLUMN is_active BOOLEAN DEFAULT FALSE"))
         if "description" not in restaurant_columns:
             connection.execute(text("ALTER TABLE restaurants ADD COLUMN description VARCHAR"))
+        if "logo_url" not in restaurant_columns:
+            connection.execute(text("ALTER TABLE restaurants ADD COLUMN logo_url VARCHAR"))
 
         order_columns = {column["name"] for column in inspector.get_columns("orders")}
         if "tracking_token" not in order_columns:

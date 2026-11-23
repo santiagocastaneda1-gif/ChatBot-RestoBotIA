@@ -14,6 +14,7 @@ class RestaurantDB(Base):
     plan = Column(String, nullable=False, default="Crecimiento")
     description = Column(String, nullable=True)
     is_active = Column(Boolean, nullable=False, default=False)
+    logo_url = Column(String, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 
     users = relationship("UserDB", back_populates="restaurant")

@@ -874,6 +874,104 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .chat-panel form input { border: 1px solid var(--line); border-radius: 8px; padding: .7rem; }
 .chat-panel form button { width: 38px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; cursor: pointer; }
 
+.restaurant-card-cover img,
+.restaurant-menu-logo {
+  width: 100%;
+  height: 150px;
+  object-fit: cover;
+  background: #fff;
+}
+.restaurant-menu-logo {
+  width: 84px;
+  height: 84px;
+  border: 1px solid #ece8e0;
+  border-radius: 18px;
+  margin-bottom: 1rem;
+  object-fit: contain;
+  padding: .35rem;
+}
+.restaurant-menu-logo.default {
+  display: grid;
+  place-items: center;
+  background: #f4e8dc;
+  color: var(--accent);
+  font-size: 2rem;
+}
+.restaurant-settings {
+  max-width: 1180px;
+  margin: auto;
+}
+.settings-layout {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 1.2rem;
+  align-items: start;
+  margin-top: 1.5rem;
+}
+.logo-settings-card,
+.restaurant-settings-form {
+  background: #fff;
+  border: 1px solid #ece8e0;
+  border-radius: 14px;
+  padding: 1.4rem;
+  box-shadow: 0 8px 24px rgba(65,55,40,.06);
+}
+.logo-settings-card h3 { font-size: 1rem; }
+.logo-settings-card p { color: var(--ink-muted); font-size: .78rem; }
+.logo-preview {
+  height: 220px;
+  display: grid;
+  place-items: center;
+  border: 1px dashed #dcd8ce;
+  border-radius: 12px;
+  background: #f8f6f1;
+  margin: 1rem 0;
+  overflow: hidden;
+}
+.logo-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #fff;
+}
+.logo-preview span { color: var(--accent); font-size: 3.5rem; }
+.logo-settings-card .secondary-button { width: 100%; }
+.restaurant-settings-form { display: grid; gap: 1rem; }
+.settings-field { display: grid; gap: .45rem; color: var(--ink-muted); font-size: .78rem; }
+.settings-field input,
+.settings-field textarea {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  padding: .78rem;
+  color: var(--ink);
+  font: inherit;
+}
+.settings-field input:disabled { background: #f5f3ed; color: #858d85; }
+.settings-field textarea { min-height: 110px; resize: vertical; }
+.visibility-toggle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  border: 1px solid #ece8e0;
+  border-radius: 10px;
+  padding: .9rem;
+}
+.visibility-toggle strong,
+.visibility-toggle small { display: block; }
+.visibility-toggle small { color: var(--ink-muted); margin-top: .25rem; }
+.visibility-toggle input { width: 42px; height: 22px; accent-color: var(--accent); }
+.settings-success {
+  margin: 0;
+  color: #3f6c51;
+  background: #edf6ed;
+  border: 1px solid #cadcca;
+  border-radius: 8px;
+  padding: .7rem 1rem;
+}
+
 @media (max-width: 900px) {
   .experience-chooser { grid-template-columns: 1fr; }
   .chooser-copy { min-height: 320px; }
@@ -881,6 +979,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .restaurant-grid, .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cart-layout { grid-template-columns: 1fr; }
   .checkout-card { max-width: none; }
+  .settings-layout { grid-template-columns: 260px 1fr; }
 }
 
 @media (max-width: 640px) {
