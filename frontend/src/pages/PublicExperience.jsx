@@ -74,7 +74,7 @@ export default function PublicExperiencePage() {
       <header className="public-nav">
         <button className="brand-lockup" onClick={() => setView("restaurants")}>
           <span className="brand-symbol">✦</span>
-          <span><strong>Lastmile</strong> <em>IA</em></span>
+          <span><strong>RestoBot</strong> <em>AI</em></span>
         </button>
         <nav>
           <button onClick={() => setView("restaurants")}>Restaurantes</button>

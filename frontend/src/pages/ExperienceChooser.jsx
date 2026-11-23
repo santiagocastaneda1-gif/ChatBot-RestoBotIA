@@ -7,7 +7,7 @@ export default function ExperienceChooserPage() {
     <main className="experience-chooser">
       <section className="chooser-copy">
         <span className="brand-symbol">✦</span>
-        <div className="eyebrow">BIENVENIDO A LASTMILE</div>
+        <div className="eyebrow">BIENVENIDO A RESTOBOT AI</div>
         <h1>¿Cómo quieres<br /><span>usar la plataforma?</span></h1>
         <p>Descubre restaurantes locales o administra el tuyo desde un solo espacio.</p>
       </section>
