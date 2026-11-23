@@ -1,7 +1,10 @@
 import { useState } from "react";
 import { login } from "../auth.js";
+import PreferenceControls from "../components/PreferenceControls.jsx";
+import { usePreferences } from "../preferences.js";
 
 export default function LoginPage({ onLogin, onBack }) {
+  usePreferences();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -24,6 +27,7 @@ export default function LoginPage({ onLogin, onBack }) {
 
   return (
     <div className="login-screen">
+      <div className="global-preferences"><PreferenceControls /></div>
       {onBack && (
         <button className="back-link login-back" onClick={onBack}>← Volver a RestoBot AI</button>
       )}

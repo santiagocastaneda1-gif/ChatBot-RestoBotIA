@@ -16,6 +16,7 @@ class Product(BaseModel):
     description: str = ""
     price: float
     available: bool = True
+    image_url: Optional[str] = None
 
 
 # ---------- Pedidos (RF02, RF03) ----------

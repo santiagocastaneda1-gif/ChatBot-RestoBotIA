@@ -23,6 +23,7 @@ class PublicProduct(BaseModel):
     description: str
     price: float
     available: bool
+    image_url: str | None = None
 
 
 @router.get("/restaurants", response_model=list[PublicRestaurant])
@@ -60,6 +61,7 @@ def list_restaurant_menu(restaurant_id: int, db: Session = Depends(get_db)):
             description=p.description or "",
             price=p.price,
             available=p.available,
+            image_url=p.image_url,
         )
         for p in products
     ]

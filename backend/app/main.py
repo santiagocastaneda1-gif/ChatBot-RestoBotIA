@@ -42,6 +42,10 @@ def _ensure_restaurant_columns() -> None:
         if "logo_url" not in restaurant_columns:
             connection.execute(text("ALTER TABLE restaurants ADD COLUMN logo_url VARCHAR"))
 
+        product_columns = {column["name"] for column in inspector.get_columns("products")}
+        if "image_url" not in product_columns:
+            connection.execute(text("ALTER TABLE products ADD COLUMN image_url VARCHAR"))
+
         order_columns = {column["name"] for column in inspector.get_columns("orders")}
         if "tracking_token" not in order_columns:
             connection.execute(text("ALTER TABLE orders ADD COLUMN tracking_token VARCHAR"))

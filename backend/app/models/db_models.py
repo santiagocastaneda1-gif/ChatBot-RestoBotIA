@@ -28,6 +28,7 @@ class ProductDB(Base):
     description = Column(String, default="")
     price = Column(Float, nullable=False)
     available = Column(Boolean, default=True)
+    image_url = Column(String, nullable=True)
     restaurant_id = Column(Integer, ForeignKey("restaurants.id"), nullable=True, index=True)
 
 

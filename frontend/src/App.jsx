@@ -10,6 +10,8 @@ import PublicExperiencePage from "./pages/PublicExperience.jsx";
 import ExperienceChooserPage from "./pages/ExperienceChooser.jsx";
 import { deleteAccount } from "./api.js";
 import RestaurantSettingsPage from "./pages/RestaurantSettings.jsx";
+import PreferenceControls from "./components/PreferenceControls.jsx";
+import { usePreferences } from "./preferences.js";
 
 const ALL_TABS = {
   dashboard: { label: "Dashboard", icon: "◆", Component: DashboardPage, roles: ["admin", "staff"] },
@@ -20,6 +22,7 @@ const ALL_TABS = {
 };
 
 export default function App() {
+  usePreferences();
   const [session, setSession] = useState(getSession());
   const [tab, setTab] = useState("dashboard");
   const [showOptions, setShowOptions] = useState(false);
@@ -29,11 +32,13 @@ export default function App() {
     if (path.startsWith("/explorar") || path.startsWith("/pedido")) {
       return <PublicExperiencePage />;
     }
-    if (path === "/login" || path === "/crear-restaurante") {
+    if (path === "/login" || path === "/crear-restaurante" || path === "/planes") {
       return (
         <LandingPage
           onLogin={setSession}
-          initialView={path === "/login" ? "login" : "setup"}
+          initialView={
+            path === "/login" ? "login" : path === "/planes" ? "landing" : "setup"
+          }
         />
       );
     }
@@ -47,6 +52,7 @@ export default function App() {
   const handleLogout = () => {
     clearSession();
     setSession(null);
+    window.location.assign("/");
     window.history.replaceState({}, "", "/");
   };
 
@@ -104,7 +110,10 @@ export default function App() {
       <main className="content">
         <div className="workspace-bar">
           <div><span className="workspace-kicker">ESPACIO DEL RESTAURANTE</span><strong>{session.restaurantName || "Mi restaurante"}</strong></div>
-          <span className="workspace-status"><i /> Servicio activo</span>
+          <div className="workspace-actions">
+            <PreferenceControls compact />
+            <span className="workspace-status"><i /> Servicio activo</span>
+          </div>
         </div>
         <Component />
       </main>

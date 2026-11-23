@@ -1,32 +1,37 @@
+import PreferenceControls from "../components/PreferenceControls.jsx";
+import { t, usePreferences } from "../preferences.js";
+
 export default function ExperienceChooserPage() {
+  usePreferences();
   const go = (path) => {
     window.location.assign(path);
   };
 
   return (
     <main className="experience-chooser">
+      <div className="global-preferences"><PreferenceControls /></div>
       <section className="chooser-copy">
         <span className="brand-symbol">✦</span>
-        <div className="eyebrow">BIENVENIDO A RESTOBOT AI</div>
-        <h1>¿Cómo quieres<br /><span>usar la plataforma?</span></h1>
+        <div className="eyebrow">{t("welcome")}</div>
+        <h1>{t("choose")}</h1>
         <p>Descubre restaurantes locales o administra el tuyo desde un solo espacio.</p>
       </section>
       <section className="chooser-options" aria-label="Elegir experiencia">
         <button className="experience-card customer" onClick={() => go("/explorar")}>
           <span className="experience-icon">⌕</span>
           <div>
-            <small>EXPERiencia pública</small>
-            <h2>Soy cliente</h2>
-            <p>Explora restaurantes, consulta menús y realiza pedidos.</p>
+            <small>{t("publicExperience")}</small>
+            <h2>{t("customer")}</h2>
+            <p>{t("customerText")}</p>
           </div>
           <span className="experience-arrow">→</span>
         </button>
-        <button className="experience-card restaurant" onClick={() => go("/login")}>
+        <button className="experience-card restaurant" onClick={() => go("/planes")}>
           <span className="experience-icon">▦</span>
           <div>
-            <small>ESPACIO OPERATIVO</small>
-            <h2>Soy restaurante</h2>
-            <p>Ingresa al panel administrativo de tu negocio.</p>
+            <small>{t("restaurantSpace")}</small>
+            <h2>{t("restaurant")}</h2>
+            <p>{t("restaurantText")}</p>
           </div>
           <span className="experience-arrow">→</span>
         </button>

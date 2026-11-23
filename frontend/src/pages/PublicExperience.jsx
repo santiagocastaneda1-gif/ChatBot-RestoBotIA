@@ -6,10 +6,13 @@ import {
   sendPublicChatMessage,
   trackPublicOrder,
 } from "../api.js";
+import PreferenceControls from "../components/PreferenceControls.jsx";
+import { t, usePreferences } from "../preferences.js";
 
 const money = (value) => `$${Number(value || 0).toFixed(2)}`;
 
 export default function PublicExperiencePage() {
+  usePreferences();
   const [restaurants, setRestaurants] = useState([]);
   const [selected, setSelected] = useState(null);
   const [menu, setMenu] = useState([]);
@@ -85,7 +88,15 @@ export default function PublicExperiencePage() {
         <button className="public-admin-link" onClick={() => window.location.assign("/login")}>
           Soy restaurante
         </button>
+        <PreferenceControls compact />
       </header>
+      {cart.length > 0 && view !== "cart" && (
+        <button className="public-cart-fab" onClick={() => setView("cart")}>
+          <span>▤</span>
+          <b>{t("cart")}</b>
+          <em>{cart.reduce((sum, item) => sum + item.quantity, 0)}</em>
+        </button>
+      )}
 
       {error && <div className="public-error">{error}</div>}
       {view === "restaurants" && (
@@ -197,7 +208,13 @@ function RestaurantMenu({ restaurant, menu, loading, cartCount, onAdd, onCart })
         <div className="product-grid">
           {menu.map((product) => (
             <article className="product-card" key={product.id}>
-              <div className="product-card-icon">✦</div>
+              <div className="product-card-icon">
+                {product.image_url ? (
+                  <img src={product.image_url} alt={product.name} />
+                ) : (
+                  <span>✦</span>
+                )}
+              </div>
               <div>
                 <h2>{product.name}</h2>
                 <p>{product.description || "Disponible para pedir."}</p>
