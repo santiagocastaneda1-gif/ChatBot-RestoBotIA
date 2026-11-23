@@ -1,0 +1,483 @@
+import { useEffect, useMemo, useState } from "react";
+import {
+  createPublicOrder,
+  getPublicMenu,
+  getPublicRestaurants,
+  sendPublicChatMessage,
+  trackPublicOrder,
+} from "../api.js";
+
+const money = (value) => `$${Number(value || 0).toFixed(2)}`;
+
+export default function PublicExperiencePage() {
+  const [restaurants, setRestaurants] = useState([]);
+  const [selected, setSelected] = useState(null);
+  const [menu, setMenu] = useState([]);
+  const [cart, setCart] = useState([]);
+  const [view, setView] = useState(
+    window.location.pathname.startsWith("/pedido") ? "tracking" : "restaurants"
+  );
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    getPublicRestaurants()
+      .then(setRestaurants)
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const openRestaurant = async (restaurant) => {
+    setSelected(restaurant);
+    setCart([]);
+    setError("");
+    setView("menu");
+    setLoading(true);
+    try {
+      setMenu(await getPublicMenu(restaurant.id));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const addToCart = (product) => {
+    setCart((current) => {
+      const found = current.find((item) => item.id === product.id);
+      if (found) {
+        return current.map((item) =>
+          item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item
+        );
+      }
+      return [...current, { ...product, quantity: 1 }];
+    });
+  };
+
+  const updateQuantity = (productId, quantity) => {
+    if (quantity < 1) {
+      setCart((current) => current.filter((item) => item.id !== productId));
+      return;
+    }
+    setCart((current) =>
+      current.map((item) => item.id === productId ? { ...item, quantity } : item)
+    );
+  };
+
+  const total = useMemo(
+    () => cart.reduce((sum, item) => sum + item.price * item.quantity, 0),
+    [cart]
+  );
+
+  return (
+    <main className="public-experience">
+      <header className="public-nav">
+        <button className="brand-lockup" onClick={() => setView("restaurants")}>
+          <span className="brand-symbol">✦</span>
+          <span><strong>Lastmile</strong> <em>IA</em></span>
+        </button>
+        <nav>
+          <button onClick={() => setView("restaurants")}>Restaurantes</button>
+          {cart.length > 0 && <button onClick={() => setView("cart")}>Carrito ({cart.length})</button>}
+          <button onClick={() => setView("tracking")}>Seguir pedido</button>
+        </nav>
+        <button className="public-admin-link" onClick={() => window.location.assign("/login")}>
+          Soy restaurante
+        </button>
+      </header>
+
+      {error && <div className="public-error">{error}</div>}
+      {view === "restaurants" && (
+        <RestaurantDirectory
+          restaurants={restaurants}
+          loading={loading}
+          onSelect={openRestaurant}
+        />
+      )}
+      {view === "menu" && selected && (
+        <RestaurantMenu
+          restaurant={selected}
+          menu={menu}
+          loading={loading}
+          cartCount={cart.reduce((sum, item) => sum + item.quantity, 0)}
+          onAdd={addToCart}
+          onCart={() => setView("cart")}
+        />
+      )}
+      {view === "cart" && selected && (
+        <CartPage
+          restaurant={selected}
+          cart={cart}
+          total={total}
+          onQuantity={updateQuantity}
+          onBack={() => setView("menu")}
+        />
+      )}
+      {view === "tracking" && <OrderTrackingPage />}
+
+      {selected && (
+        <ChatWidget restaurant={selected} />
+      )}
+    </main>
+  );
+}
+
+function RestaurantDirectory({ restaurants, loading, onSelect }) {
+  return (
+    <section className="public-directory">
+      <div className="public-hero">
+        <div className="eyebrow">RESTAURANTES CERCA DE TI</div>
+        <h1>Encuentra tu próximo<br /><span>plato favorito.</span></h1>
+        <p>Explora menús reales y realiza tu pedido sin salir de la plataforma.</p>
+      </div>
+      {loading ? (
+        <div className="public-loading">Cargando restaurantes...</div>
+      ) : restaurants.length === 0 ? (
+        <div className="public-empty">
+          <span>⌕</span>
+          <h2>No hay restaurantes disponibles</h2>
+          <p>Vuelve pronto para descubrir nuevos espacios.</p>
+        </div>
+      ) : (
+        <div className="restaurant-grid">
+          {restaurants.map((restaurant) => (
+            <button className="restaurant-card" key={restaurant.id} onClick={() => onSelect(restaurant)}>
+              <div className="restaurant-card-cover"><span>✦</span></div>
+              <div className="restaurant-card-body">
+                <small>{restaurant.business_type}</small>
+                <h2>{restaurant.name}</h2>
+                <p>{restaurant.description || "Consulta el menú y realiza tu pedido."}</p>
+                <span className="restaurant-card-link">Ver menú →</span>
+              </div>
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function RestaurantMenu({ restaurant, menu, loading, cartCount, onAdd, onCart }) {
+  return (
+    <section className="public-menu">
+      <button className="public-back" onClick={() => window.history.length > 1 ? window.location.assign("/explorar") : null}>
+        ← Todos los restaurantes
+      </button>
+      <div className="public-menu-heading">
+        <div>
+          <small>{restaurant.business_type}</small>
+          <h1>{restaurant.name}</h1>
+          <p>{restaurant.description || "Menu disponible para pedidos."}</p>
+        </div>
+        {cartCount > 0 && (
+          <button className="primary-button" onClick={onCart}>
+            Ver carrito · {cartCount}
+          </button>
+        )}
+      </div>
+      {loading ? (
+        <div className="public-loading">Cargando menú...</div>
+      ) : menu.length === 0 ? (
+        <div className="public-empty">
+          <h2>El menú aún no tiene productos disponibles</h2>
+        </div>
+      ) : (
+        <div className="product-grid">
+          {menu.map((product) => (
+            <article className="product-card" key={product.id}>
+              <div className="product-card-icon">✦</div>
+              <div>
+                <h2>{product.name}</h2>
+                <p>{product.description || "Disponible para pedir."}</p>
+              </div>
+              <footer>
+                <strong>{money(product.price)}</strong>
+                <button onClick={() => onAdd(product)}>Agregar +</button>
+              </footer>
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function CartPage({ restaurant, cart, total, onQuantity, onBack }) {
+  const [form, setForm] = useState({ customer_phone: "", delivery_address: "", notes: "" });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [created, setCreated] = useState(null);
+
+  const submit = async (event) => {
+    event.preventDefault();
+    setLoading(true);
+    setError("");
+    try {
+      const order = await createPublicOrder({
+        restaurant_id: restaurant.id,
+        customer_phone: form.customer_phone.trim(),
+        delivery_address: form.delivery_address.trim(),
+        notes: form.notes.trim() || null,
+        items: cart.map((item) => ({ product_id: item.id, quantity: item.quantity })),
+      });
+      setCreated(order);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (created) {
+    return (
+      <section className="order-result">
+        <span className="success-mark">✓</span>
+        <div className="eyebrow">PEDIDO RECIBIDO</div>
+        <h1>Tu pedido está pendiente.</h1>
+        <p>Guarda este identificador para consultar el estado:</p>
+        <code>{created.tracking_token}</code>
+        <button className="primary-button" onClick={() => window.location.assign("/pedido")}>
+          Consultar seguimiento
+        </button>
+      </section>
+    );
+  }
+
+  if (cart.length === 0) {
+    return (
+      <section className="public-empty">
+        <h2>Tu carrito está vacío</h2>
+        <button className="primary-button" onClick={onBack}>Volver al menú</button>
+      </section>
+    );
+  }
+
+  return (
+    <section className="cart-layout">
+      <div className="cart-items">
+        <button className="public-back" onClick={onBack}>← Volver al menú</button>
+        <h1>Tu pedido</h1>
+        <p className="cart-restaurant">De {restaurant.name}</p>
+        {cart.map((item) => (
+          <article className="cart-item" key={item.id}>
+            <div>
+              <h2>{item.name}</h2>
+              <span>{money(item.price)} c/u</span>
+            </div>
+            <div className="quantity-control">
+              <button type="button" onClick={() => onQuantity(item.id, item.quantity - 1)}>−</button>
+              <strong>{item.quantity}</strong>
+              <button type="button" onClick={() => onQuantity(item.id, item.quantity + 1)}>+</button>
+            </div>
+            <strong>{money(item.price * item.quantity)}</strong>
+          </article>
+        ))}
+      </div>
+      <form className="checkout-card" onSubmit={submit}>
+        <h2>Datos de entrega</h2>
+        {error && <p className="public-error-inline">{error}</p>}
+        <label>
+          Teléfono
+          <input
+            value={form.customer_phone}
+            onChange={(event) => setForm({ ...form, customer_phone: event.target.value })}
+            placeholder="+57 300 000 0000"
+            required
+          />
+        </label>
+        <label>
+          Dirección
+          <input
+            value={form.delivery_address}
+            onChange={(event) => setForm({ ...form, delivery_address: event.target.value })}
+            placeholder="Dirección de entrega"
+            required
+          />
+        </label>
+        <label>
+          Notas
+          <textarea
+            value={form.notes}
+            onChange={(event) => setForm({ ...form, notes: event.target.value })}
+            placeholder="Instrucciones opcionales"
+          />
+        </label>
+        <div className="cart-total">
+          <span>Total</span>
+          <strong>{money(total)}</strong>
+        </div>
+        <button className="primary-button" disabled={loading}>
+          {loading ? "Creando pedido..." : "Confirmar pedido"}
+        </button>
+      </form>
+    </section>
+  );
+}
+
+function OrderTrackingPage() {
+  const [token, setToken] = useState("");
+  const [order, setOrder] = useState(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const lookup = async (event) => {
+    event.preventDefault();
+    setLoading(true);
+    setError("");
+    try {
+      setOrder(await trackPublicOrder(token.trim()));
+    } catch (err) {
+      setOrder(null);
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const steps = [
+    ["pendiente", "Pendiente"],
+    ["aceptado", "Aceptado"],
+    ["en_preparacion", "En preparación"],
+    ["en_camino", "En camino"],
+    ["entregado", "Entregado"],
+  ];
+  const currentIndex = order ? steps.findIndex(([status]) => status === order.status) : -1;
+
+  return (
+    <section className="tracking-page">
+      <div className="tracking-card">
+        <div className="eyebrow">SEGUIMIENTO SEGURO</div>
+        <h1>Consulta tu pedido</h1>
+        <p>Ingresa el identificador generado al confirmar el pedido.</p>
+        <form onSubmit={lookup}>
+          <input
+            value={token}
+            onChange={(event) => setToken(event.target.value)}
+            placeholder="Identificador del pedido"
+            minLength={32}
+            required
+          />
+          <button className="primary-button" disabled={loading}>
+            {loading ? "Consultando..." : "Consultar"}
+          </button>
+        </form>
+        {error && <p className="public-error-inline">{error}</p>}
+        {order && (
+          <div className="tracking-result">
+            <div className="tracking-result-heading">
+              <div>
+                <small>{order.restaurant_name}</small>
+                <h2>Pedido #{order.id}</h2>
+              </div>
+              <strong>{money(order.total)}</strong>
+            </div>
+            {order.status === "cancelado" ? (
+              <div className="tracking-cancelled">Pedido cancelado</div>
+            ) : (
+              <div className="tracking-steps">
+                {steps.map(([status, label], index) => (
+                  <div className={index <= currentIndex ? "active" : ""} key={status}>
+                    <span>{index <= currentIndex ? "✓" : index + 1}</span>
+                    <b>{label}</b>
+                  </div>
+                ))}
+              </div>
+            )}
+            <div className="tracking-items">
+              {order.items.map((item) => (
+                <div key={item.product_name}>
+                  <span>{item.quantity} × {item.product_name}</span>
+                  <strong>{money(item.unit_price * item.quantity)}</strong>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function ChatWidget({ restaurant }) {
+  const [open, setOpen] = useState(false);
+  const [message, setMessage] = useState("");
+  const [sessionId, setSessionId] = useState("");
+  const [messages, setMessages] = useState([
+    {
+      role: "assistant",
+      content: `¡Hola! Soy el asistente de ${restaurant.name}. ¿Qué te gustaría saber?`,
+    },
+  ]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const send = async (event) => {
+    event.preventDefault();
+    const text = message.trim();
+    if (!text || loading) return;
+    setMessages((current) => [...current, { role: "user", content: text }]);
+    setMessage("");
+    setLoading(true);
+    setError("");
+    try {
+      const response = await sendPublicChatMessage({
+        restaurantId: restaurant.id,
+        message: text,
+        sessionId,
+      });
+      setSessionId(response.session_id);
+      setMessages((current) => [
+        ...current,
+        {
+          role: "assistant",
+          content: response.reply,
+          needsHuman: response.needs_human,
+        },
+      ]);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <>
+      {open && (
+        <section className="chat-panel" aria-label={`Chat con ${restaurant.name}`}>
+          <header>
+            <div>
+              <span className="chat-avatar">✦</span>
+              <div>
+                <strong>Asistente de {restaurant.name}</strong>
+                <small>Atención inteligente</small>
+              </div>
+            </div>
+            <button aria-label="Cerrar chat" onClick={() => setOpen(false)}>×</button>
+          </header>
+          <div className="chat-messages">
+            {messages.map((item, index) => (
+              <div className={`chat-message ${item.role}`} key={`${item.role}-${index}`}>
+                {item.content}
+              </div>
+            ))}
+            {loading && <div className="chat-message assistant">Escribiendo...</div>}
+            {error && <div className="chat-error">{error}</div>}
+          </div>
+          <form onSubmit={send}>
+            <input
+              value={message}
+              onChange={(event) => setMessage(event.target.value)}
+              placeholder="Escribe tu pregunta..."
+              maxLength={2000}
+            />
+            <button aria-label="Enviar" disabled={loading}>→</button>
+          </form>
+        </section>
+      )}
+      <button className="chat-fab" onClick={() => setOpen((value) => !value)} aria-label="Abrir asistente">
+        {open ? "×" : "✦"}
+      </button>
+    </>
+  );
+}

@@ -1,0 +1,113 @@
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
+from fastapi import Depends
+
+from app.models import db_models
+from app.models.database import get_db
+
+router = APIRouter(prefix="/public", tags=["public"])
+
+
+class PublicRestaurant(BaseModel):
+    id: int
+    name: str
+    business_type: str
+    description: str | None = None
+
+
+class PublicProduct(BaseModel):
+    id: int
+    name: str
+    description: str
+    price: float
+    available: bool
+
+
+@router.get("/restaurants", response_model=list[PublicRestaurant])
+def list_active_restaurants(db: Session = Depends(get_db)):
+    restaurants = db.query(db_models.RestaurantDB).filter_by(is_active=True).order_by(
+        db_models.RestaurantDB.name.asc()
+    ).all()
+    return [
+        PublicRestaurant(
+            id=r.id,
+            name=r.name,
+            business_type=r.business_type,
+            description=r.description,
+        )
+        for r in restaurants
+    ]
+
+
+@router.get("/restaurants/{restaurant_id}/menu", response_model=list[PublicProduct])
+def list_restaurant_menu(restaurant_id: int, db: Session = Depends(get_db)):
+    restaurant = db.query(db_models.RestaurantDB).filter_by(
+        id=restaurant_id, is_active=True
+    ).first()
+    if not restaurant:
+        raise HTTPException(status_code=404, detail="Restaurante no disponible")
+
+    products = db.query(db_models.ProductDB).filter_by(
+        restaurant_id=restaurant_id, available=True
+    ).order_by(db_models.ProductDB.name.asc()).all()
+    return [
+        PublicProduct(
+            id=p.id,
+            name=p.name,
+            description=p.description or "",
+            price=p.price,
+            available=p.available,
+        )
+        for p in products
+    ]
+
+
+class PublicOrderLookup(BaseModel):
+    tracking_token: str = Field(min_length=32, max_length=128)
+
+
+class PublicOrderItem(BaseModel):
+    product_name: str
+    quantity: int
+    unit_price: float
+
+
+class PublicOrder(BaseModel):
+    id: int
+    status: str
+    total: float
+    created_at: str
+    items: list[PublicOrderItem]
+    restaurant_name: str
+
+
+@router.post("/orders/{tracking_token}/lookup", response_model=PublicOrder)
+def lookup_public_order(
+    tracking_token: str,
+    db: Session = Depends(get_db),
+):
+    order = db.query(db_models.OrderDB).filter_by(tracking_token=tracking_token).first()
+    if not order:
+        raise HTTPException(status_code=404, detail="Pedido no encontrado")
+
+    items = db.query(db_models.OrderItemDB).filter_by(order_id=order.id).all()
+    result_items: list[PublicOrderItem] = []
+    for item in items:
+        product = db.query(db_models.ProductDB).filter_by(id=item.product_id).first()
+        if product:
+            result_items.append(PublicOrderItem(
+                product_name=product.name,
+                quantity=item.quantity,
+                unit_price=product.price,
+            ))
+
+    restaurant = db.query(db_models.RestaurantDB).filter_by(id=order.restaurant_id).first()
+    return PublicOrder(
+        id=order.id,
+        status=order.status,
+        total=order.total,
+        created_at=order.created_at.isoformat(),
+        items=result_items,
+        restaurant_name=restaurant.name if restaurant else "Restaurante",
+    )

@@ -66,3 +66,57 @@ export const registerRestaurant = (registration, accessToken) =>
 
 export const deleteAccount = () =>
   request("/auth/me", { method: "DELETE" });
+
+export const updateRestaurantSettings = (settings) =>
+  request("/auth/restaurant", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(settings),
+  });
+
+export const getPublicRestaurants = async () => {
+  const res = await fetch(`${BASE_URL}/public/restaurants`);
+  if (!res.ok) throw new Error("No se pudieron cargar los restaurantes.");
+  return res.json();
+};
+
+export const getPublicMenu = async (restaurantId) => {
+  const res = await fetch(`${BASE_URL}/public/restaurants/${restaurantId}/menu`);
+  if (!res.ok) throw new Error("No se pudo cargar el menú.");
+  return res.json();
+};
+
+export const createPublicOrder = async (order) => {
+  const res = await fetch(`${BASE_URL}/orders`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(order),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.detail || "No se pudo crear el pedido.");
+  return data;
+};
+
+export const trackPublicOrder = async (trackingToken) => {
+  const res = await fetch(`${BASE_URL}/public/orders/${encodeURIComponent(trackingToken)}/lookup`, {
+    method: "POST",
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.detail || "No se encontró el pedido.");
+  return data;
+};
+
+export const sendPublicChatMessage = async ({ restaurantId, message, sessionId }) => {
+  const res = await fetch(`${BASE_URL}/public/chat`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      restaurant_id: restaurantId,
+      message,
+      session_id: sessionId,
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.detail || "No se pudo responder al mensaje.");
+  return data;
+};

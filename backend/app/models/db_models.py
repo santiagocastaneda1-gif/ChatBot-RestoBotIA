@@ -12,6 +12,8 @@ class RestaurantDB(Base):
     name = Column(String, nullable=False)
     business_type = Column(String, nullable=False, default="Restaurante casual")
     plan = Column(String, nullable=False, default="Crecimiento")
+    description = Column(String, nullable=True)
+    is_active = Column(Boolean, nullable=False, default=False)
     created_at = Column(DateTime, default=datetime.utcnow)
 
     users = relationship("UserDB", back_populates="restaurant")
@@ -39,6 +41,7 @@ class OrderDB(Base):
     total = Column(Float, default=0.0)
     created_at = Column(DateTime, default=datetime.utcnow)
     restaurant_id = Column(Integer, ForeignKey("restaurants.id"), nullable=True, index=True)
+    tracking_token = Column(String, nullable=True, unique=True, index=True)
 
     items = relationship("OrderItemDB", back_populates="order", cascade="all, delete-orphan")
 
@@ -66,6 +69,8 @@ class ConversationStateDB(Base):
 
     phone = Column(String, primary_key=True)
     restaurant_id = Column(Integer, ForeignKey("restaurants.id"), nullable=True, index=True)
+    session_id = Column(String, nullable=True, unique=True, index=True)
+    messages_json = Column(String, nullable=False, default="[]")
     state = Column(String, default="idle")  # ver ConvState en conversation_service.py
     cart_json = Column(String, default="[]")  # lista de {product_id, quantity} en JSON
     delivery_address = Column(String, nullable=True)

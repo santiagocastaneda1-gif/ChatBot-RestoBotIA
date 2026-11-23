@@ -10,7 +10,7 @@ from sqlalchemy import inspect, text
 from app.core.config import settings
 from app.models import db_models
 from app.models.database import Base, SessionLocal, engine
-from app.routers import auth, conversations, menu, orders, whatsapp
+from app.routers import ai_chat, auth, conversations, menu, orders, public_api, whatsapp
 
 Base.metadata.create_all(bind=engine)
 
@@ -33,6 +33,22 @@ def _ensure_restaurant_columns() -> None:
                 connection.execute(
                     text(f"ALTER TABLE {table} ADD COLUMN restaurant_id INTEGER")
                 )
+
+        restaurant_columns = {column["name"] for column in inspector.get_columns("restaurants")}
+        if "is_active" not in restaurant_columns:
+            connection.execute(text("ALTER TABLE restaurants ADD COLUMN is_active BOOLEAN DEFAULT FALSE"))
+        if "description" not in restaurant_columns:
+            connection.execute(text("ALTER TABLE restaurants ADD COLUMN description VARCHAR"))
+
+        order_columns = {column["name"] for column in inspector.get_columns("orders")}
+        if "tracking_token" not in order_columns:
+            connection.execute(text("ALTER TABLE orders ADD COLUMN tracking_token VARCHAR"))
+
+        conversation_columns = {column["name"] for column in inspector.get_columns("conversation_states")}
+        if "session_id" not in conversation_columns:
+            connection.execute(text("ALTER TABLE conversation_states ADD COLUMN session_id VARCHAR"))
+        if "messages_json" not in conversation_columns:
+            connection.execute(text("ALTER TABLE conversation_states ADD COLUMN messages_json TEXT DEFAULT '[]'"))
 
 
 _ensure_restaurant_columns()
@@ -58,6 +74,8 @@ app.add_middleware(
 )
 
 app.include_router(auth.router)
+app.include_router(public_api.router)
+app.include_router(ai_chat.router)
 app.include_router(whatsapp.router)
 app.include_router(menu.router)
 app.include_router(orders.router)

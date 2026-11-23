@@ -20,10 +20,13 @@ class Product(BaseModel):
 
 # ---------- Pedidos (RF02, RF03) ----------
 class OrderStatus(str, Enum):
+    pending = "pendiente"
+    accepted = "aceptado"
     received = "recibido"
     preparing = "en_preparacion"
     on_the_way = "en_camino"
     delivered = "entregado"
+    cancelled = "cancelado"
 
 
 class OrderItem(BaseModel):
@@ -36,6 +39,7 @@ class OrderCreate(BaseModel):
     delivery_address: str
     items: list[OrderItem]
     notes: Optional[str] = None
+    restaurant_id: int
 
 
 class Order(OrderCreate):
@@ -43,6 +47,7 @@ class Order(OrderCreate):
     status: OrderStatus = OrderStatus.received
     created_at: datetime = Field(default_factory=datetime.utcnow)
     total: float = 0.0
+    tracking_token: Optional[str] = None
 
 
 class OrderStatusUpdate(BaseModel):
@@ -67,3 +72,8 @@ class RestaurantRegistration(BaseModel):
     owner: str = Field(min_length=2, max_length=120)
     email: str = Field(min_length=5, max_length=255)
     plan: str = Field(default="Crecimiento", min_length=2, max_length=40)
+
+
+class RestaurantSettingsUpdate(BaseModel):
+    is_active: bool
+    description: Optional[str] = Field(default=None, max_length=500)

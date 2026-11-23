@@ -6,6 +6,8 @@ import DashboardPage from "./pages/Dashboard.jsx";
 import OrdersPage from "./pages/Orders.jsx";
 import MenuPage from "./pages/Menu.jsx";
 import HandoffPage from "./pages/Handoff.jsx";
+import PublicExperiencePage from "./pages/PublicExperience.jsx";
+import ExperienceChooserPage from "./pages/ExperienceChooser.jsx";
 import { deleteAccount } from "./api.js";
 
 const ALL_TABS = {
@@ -21,7 +23,14 @@ export default function App() {
   const [showOptions, setShowOptions] = useState(false);
 
   if (!session) {
-    return <LandingPage onLogin={setSession} />;
+    const path = window.location.pathname;
+    if (path.startsWith("/explorar") || path.startsWith("/pedido")) {
+      return <PublicExperiencePage />;
+    }
+    if (path === "/login" || path === "/crear-restaurante") {
+      return <LandingPage onLogin={setSession} />;
+    }
+    return <ExperienceChooserPage />;
   }
 
   const visibleTabs = Object.entries(ALL_TABS).filter(([, t]) => t.roles.includes(session.role));

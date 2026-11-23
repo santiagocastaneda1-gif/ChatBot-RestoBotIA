@@ -8,7 +8,7 @@ from app.core.config import settings
 from app.core.security import get_current_user, get_supabase_user
 from app.models import db_models
 from app.models.database import get_db
-from app.models.schemas import RestaurantRegistration
+from app.models.schemas import RestaurantRegistration, RestaurantSettingsUpdate
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -61,6 +61,29 @@ def current_profile(user: db_models.UserDB = Depends(get_current_user)):
     }
 
 
+@router.patch("/restaurant")
+def update_restaurant(
+    payload: RestaurantSettingsUpdate,
+    user: db_models.UserDB = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if user.role != "admin":
+        raise HTTPException(status_code=403, detail="Solo un administrador puede configurar el restaurante")
+    restaurant = db.query(db_models.RestaurantDB).filter_by(id=user.restaurant_id).first()
+    if not restaurant:
+        raise HTTPException(status_code=404, detail="Restaurante no encontrado")
+    restaurant.is_active = payload.is_active
+    restaurant.description = payload.description
+    db.commit()
+    db.refresh(restaurant)
+    return {
+        "id": restaurant.id,
+        "name": restaurant.name,
+        "is_active": restaurant.is_active,
+        "description": restaurant.description,
+    }
+
+
 @router.delete("/me")
 def delete_current_account(
     user: db_models.UserDB = Depends(get_current_user),
@@ -87,7 +110,7 @@ def delete_current_account(
         f"{settings.SUPABASE_URL}/auth/v1/admin/users/{auth_user_id}",
         headers={
             "apikey": settings.SUPABASE_SERVICE_ROLE_KEY,
-            "Authorization": f"******",
+            "Authorization": f"Bearer {settings.SUPABASE_SERVICE_ROLE_KEY}",
         },
         timeout=10,
     )

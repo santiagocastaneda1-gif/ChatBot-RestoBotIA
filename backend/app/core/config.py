@@ -7,6 +7,11 @@ from pydantic_settings import BaseSettings
 
 
 class Settings(BaseSettings):
+    # --- Compatibilidad con variables heredadas del backend ---
+    JWT_SECRET_KEY: str = ""
+    DEFAULT_ADMIN_USERNAME: str = ""
+    DEFAULT_ADMIN_PASSWORD: str = ""
+
     # --- WhatsApp Business API (Meta / Cloud API) ---
     WHATSAPP_TOKEN: str = "CHANGE_ME"
     WHATSAPP_PHONE_NUMBER_ID: str = "CHANGE_ME"
@@ -29,6 +34,8 @@ class Settings(BaseSettings):
     # texto libre o basada en menús de botones.
     LLM_PROVIDER: str = "stub"
     LLM_API_KEY: str = "CHANGE_ME"
+    OPENAI_API_KEY: str = ""
+    OPENAI_MODEL: str = "gpt-4o-mini"
 
     # --- Reglas de negocio ---
     RESTAURANT_NAME: str = "Mi Restaurante"

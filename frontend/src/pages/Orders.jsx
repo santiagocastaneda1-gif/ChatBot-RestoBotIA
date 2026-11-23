@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { getOrders, updateOrderStatus } from "../api.js";
 
 const COLUMNS = [
+  { status: "pendiente", label: "Pendiente" },
+  { status: "aceptado", label: "Aceptado" },
   { status: "recibido", label: "Recibido" },
   { status: "en_preparacion", label: "En preparación" },
   { status: "en_camino", label: "En camino" },
@@ -9,6 +11,8 @@ const COLUMNS = [
 ];
 
 const NEXT_STATUS = {
+  pendiente: "aceptado",
+  aceptado: "recibido",
   recibido: "en_preparacion",
   en_preparacion: "en_camino",
   en_camino: "entregado",
