@@ -790,19 +790,32 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   display: flex;
   justify-content: space-between;
   align-items: end;
-  padding: 2.5rem 0 2rem;
+  gap: 1rem;
+  margin: 1.5rem 0;
+  padding: clamp(1.5rem, 4vw, 3rem);
+  background: #e6ede4;
+  border: 1px solid #d5e0d4;
+  border-radius: 20px;
 }
-.public-menu-heading h1 { font-size: clamp(2.5rem, 5vw, 4rem); letter-spacing: -.07em; margin: .4rem 0; }
-.public-menu-heading p { color: var(--ink-muted); }
+.public-menu-heading h1 { font-size: clamp(2rem, 4vw, 3.5rem); line-height: 1.04; letter-spacing: -.055em; margin: 0 0 .75rem; }
+.public-menu-heading p { color: var(--ink-muted); line-height: 1.6; margin-bottom: 0; }
 .public-menu-heading > div { min-width: 0; overflow-wrap: anywhere; }
+.public-menu-brand { display: flex; align-items: flex-start; gap: 1.25rem; }
+.public-menu-intro { min-width: 0; }
+.public-menu-intro small { display: inline-block; max-width: 100%; padding: .35rem .55rem; background: var(--accent-soft); border-radius: 6px; overflow-wrap: anywhere; }
 .public-back { border: 0; background: transparent; color: var(--ink-muted); cursor: pointer; padding: 0; }
-.product-card { display: grid; min-width: 0; grid-template-rows: 130px 1fr auto; }
-.product-card-icon { display: grid; place-items: center; background: #f4e8dc; color: var(--accent); font-size: 2rem; }
-.product-card > div:nth-child(2) { padding: 1.1rem; }
-.product-card h2 { font-size: 1.1rem; overflow-wrap: anywhere; }
-.product-card p { color: var(--ink-muted); font-size: .82rem; min-height: 38px; overflow-wrap: anywhere; }
-.product-card footer { display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.1rem; border-top: 1px solid #f0ede7; }
-.product-card footer button { min-height: 44px; border: 0; border-radius: 7px; background: var(--accent); color: #fff; padding: .55rem .75rem; cursor: pointer; }
+.product-card { display: grid; min-width: 0; grid-template-rows: 185px minmax(0, 1fr) auto; }
+.product-card-icon { display: grid; place-items: center; min-width: 0; overflow: hidden; background: linear-gradient(135deg, #ead7c3, #f7eee4); color: var(--accent); font-size: 2.5rem; }
+.product-card:nth-child(3n+2) .product-card-icon { background: linear-gradient(135deg, #dce8dc, #edf3ed); }
+.product-card:nth-child(3n+3) .product-card-icon { background: linear-gradient(135deg, #dce5e9, #edf2f4); }
+.product-card-body { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding: 1.4rem; }
+.product-card h2 { margin: 0 0 .65rem; font-size: 1.25rem; overflow-wrap: anywhere; }
+.product-category { max-width: 100%; padding: .35rem .55rem; background: var(--accent-soft); border-radius: 6px; color: var(--accent); font-size: .62rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; overflow-wrap: anywhere; }
+.product-card p { color: var(--ink-muted); font-size: .85rem; line-height: 1.5; overflow-wrap: anywhere; }
+.product-card footer { display: flex; flex-direction: column; align-items: flex-start; gap: .75rem; padding: 1rem 1.4rem; border-top: 1px solid var(--line); }
+.product-card footer strong { min-width: 0; font-size: 1.15rem; overflow-wrap: anywhere; }
+.product-card footer button { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 44px; border: 1px solid var(--accent); border-radius: 8px; background: var(--accent); color: #fff; padding: .65rem .9rem; font-weight: 700; cursor: pointer; }
+.product-card footer button:hover { background: var(--surface); color: var(--accent); }
 .cart-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 360px); gap: 2.5rem; }
 .cart-items h1 { font-size: 2.5rem; margin: 1.2rem 0 .2rem; }
 .cart-restaurant { color: var(--ink-muted); margin-bottom: 1.5rem; }
@@ -916,6 +929,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .restaurant-menu-logo {
   width: 84px;
   height: 84px;
+  flex: 0 0 84px;
   border: 1px solid #ece8e0;
   border-radius: 18px;
   margin-bottom: 1rem;
@@ -1120,9 +1134,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 .product-card-icon img {
   width: 100%;
-  height: 130px;
-  object-fit: cover;
+  height: 185px;
+  object-fit: contain;
   display: block;
+  padding: 1rem;
 }
 .menu-admin-form {
   display: grid;
@@ -1422,15 +1437,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .restaurant-card, .product-card { background: var(--surface); color: var(--ink); border-color: var(--line); box-shadow: var(--shadow); }
 .restaurant-card-cover img { display: block; width: 100%; height: 185px; object-fit: contain; padding: 1rem; }
 .restaurant-card-body { padding: 1.4rem; }
-.public-menu-heading { border-bottom: 1px solid var(--line); margin-bottom: 1.5rem; gap: 1rem; }
 .public-back, .back-link { display: inline-flex; align-items: center; min-height: 44px; padding: .6rem .9rem; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font-weight: 600; }
 .public-back:hover, .back-link:hover { border-color: var(--accent); color: var(--accent); }
 .onboarding-screen > .back-link { display: inline-flex; }
-.product-card { grid-template-rows: 190px 1fr auto; }
-.product-card-icon img { height: 190px; object-fit: cover; }
-.product-card > div:nth-child(2) { padding: 1.25rem; }
-.product-card footer { border-color: var(--line); }
-.product-category { color: var(--success); font-size: .72rem; font-weight: 700; }
 .category-filters, .order-filters { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 1.5rem; }
 .category-filters button, .order-filters button { border: 1px solid var(--line); color: var(--ink); background: var(--surface); border-radius: 8px; padding: .6rem 1rem; cursor: pointer; font-weight: 600; }
 .category-filters button.active, .order-filters button.active { background: var(--ink); color: var(--surface); border-color: var(--ink); }
@@ -1454,6 +1463,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .order-admin-card ol { padding-left: 1.2rem; color: var(--ink-muted); font-size: .8rem; line-height: 1.8; }
 .order-status { padding: .35rem .65rem; background: var(--accent-soft); color: var(--accent); border-radius: 999px; font-size: .75rem; font-weight: 700; }
 :root[data-theme="dark"] .public-hero { background: var(--surface); border-color: var(--line); }
+:root[data-theme="dark"] .public-menu-heading { background: var(--surface); border-color: var(--line); }
 :root[data-theme="dark"] .chat-message.assistant { background: var(--surface); color: var(--ink); border-color: var(--line); }
 
 @media (max-width: 640px) {
@@ -1473,8 +1483,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .public-directory, .public-menu, .tracking-page, .cart-layout { padding: 1.25rem 1rem 6rem; }
   .public-hero { padding: 1.5rem 1.1rem; margin-bottom: 1.5rem; }
   .public-hero h1 { font-size: clamp(2rem, 9vw, 3rem); }
-  .product-card { grid-template-rows: 180px auto auto; }
-  .product-card-icon img { height: 180px; }
+  .public-menu-brand { flex-direction: column; gap: 0; }
   .tracking-steps { grid-template-columns: 1fr; gap: 0; }
   .tracking-steps div { display: flex; text-align: left; align-items: center; gap: .8rem; padding: .35rem 0; }
   .tracking-steps div::before { left: 14px; right: auto; top: -50%; width: 2px; height: 100%; }

@@ -300,15 +300,17 @@ function RestaurantMenu({ restaurant, menu, loading, hasError, cartCount, onAdd,
         ← Todos los restaurantes
       </button>
       <div className="public-menu-heading">
-        <div>
+        <div className="public-menu-brand">
           {restaurant.logo_url ? (
             <img className="restaurant-menu-logo" src={restaurant.logo_url} alt={`Logo de ${restaurant.name}`} />
           ) : (
             <div className="restaurant-menu-logo default">✦</div>
           )}
-          <small>{restaurant.business_type}</small>
-          <h1>{restaurant.name}</h1>
-          <p>{restaurant.description || "Menu disponible para pedidos."}</p>
+          <div className="public-menu-intro">
+            <h1>{restaurant.name}</h1>
+            <small>{restaurant.business_type}</small>
+            <p>{restaurant.description || "Menu disponible para pedidos."}</p>
+          </div>
         </div>
         {cartCount > 0 && (
           <button className="primary-button" onClick={onCart}>
@@ -325,8 +327,9 @@ function RestaurantMenu({ restaurant, menu, loading, hasError, cartCount, onAdd,
       ) : (
         <>
         {categories.length > 0 && <div className="category-filters" aria-label="Categorías">
-          <button className={!category ? "active" : ""} onClick={() => setCategory("")}>Todos</button>
+          <button className={!category ? "active" : ""} aria-pressed={!category} onClick={() => setCategory("")}>Todos</button>
           {categories.map((name) => <button key={name} className={category === name ? "active" : ""}
+            aria-pressed={category === name}
             onClick={() => setCategory(name)}>{name}</button>)}
         </div>}
         <div className="product-grid">
@@ -339,14 +342,15 @@ function RestaurantMenu({ restaurant, menu, loading, hasError, cartCount, onAdd,
                   <span>✦</span>
                 )}
               </div>
-              <div>
-                {product.category && <small className="product-category">{product.category}</small>}
+              <div className="product-card-body">
                 <h2>{product.name}</h2>
+                {product.category && <small className="product-category">{product.category}</small>}
                 <p>{product.description || "Disponible para pedir."}</p>
               </div>
               <footer>
                 <strong>{money(product.price)}</strong>
-                <button onClick={() => onAdd(product)}>Agregar +</button>
+                <button type="button" aria-label={`Agregar ${product.name} al carrito`}
+                  onClick={() => onAdd(product)}>Agregar <span aria-hidden="true">+</span></button>
               </footer>
             </article>
           ))}
