@@ -1,29 +1,21 @@
 import { authHeaders, clearSession } from "./auth.js";
-
-// En local usa el backend en localhost:8000. En Vercel, configura la
-// variable de entorno VITE_API_URL con la URL pública del backend
-// (ej: https://restobot-backend.vercel.app).
-const BASE_URL =
-  import.meta.env.VITE_API_URL ||
-  (import.meta.env.PROD
-    ? "https://chat-bot-resto-bot-ia-c3iu.vercel.app"
-    : "http://localhost:8000");
+import { backendFetch, backendJson, BackendHttpError } from "./http.js";
 
 async function request(path, options = {}) {
-  const res = await fetch(`${BASE_URL}${path}`, {
-    ...options,
-    headers: { ...authHeaders(), ...(options.headers || {}) },
-  });
-  if (res.status === 401) {
-    clearSession();
-    window.location.reload();
-    throw new Error("Sesión vencida, inicia sesión de nuevo.");
+  try {
+    const res = await backendFetch(path, {
+      ...options,
+      headers: { ...authHeaders(), ...(options.headers || {}) },
+    });
+    return backendJson(res);
+  } catch (error) {
+    if (error instanceof BackendHttpError && error.status === 401) {
+      clearSession();
+      window.location.reload();
+      throw new Error("Sesión vencida, inicia sesión de nuevo.", { cause: error });
+    }
+    throw error;
   }
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.detail || "Ocurrió un error al hablar con el servidor.");
-  }
-  return res.json();
 }
 
 export const getOrders = () => request("/orders");
@@ -44,18 +36,14 @@ export const createProduct = (product) =>
   });
 
 export const registerRestaurant = (registration, accessToken) =>
-  fetch(`${BASE_URL}/auth/register`, {
+  backendFetch("/auth/register", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : authHeaders()),
     },
     body: JSON.stringify(registration),
-  }).then(async (res) => {
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.detail || "No se pudo crear el espacio.");
-    return data;
-  });
+  }).then(backendJson);
 
 export const deleteAccount = () =>
   request("/auth/me", { method: "DELETE" });
@@ -68,40 +56,32 @@ export const updateRestaurantSettings = (settings) =>
   });
 
 export const getPublicRestaurants = async () => {
-  const res = await fetch(`${BASE_URL}/public/restaurants`);
-  if (!res.ok) throw new Error("No se pudieron cargar los restaurantes.");
-  return res.json();
+  return backendJson(await backendFetch("/public/restaurants"));
 };
 
 export const getPublicMenu = async (restaurantId) => {
-  const res = await fetch(`${BASE_URL}/public/restaurants/${restaurantId}/menu`);
-  if (!res.ok) throw new Error("No se pudo cargar el menú.");
-  return res.json();
+  return backendJson(await backendFetch(`/public/restaurants/${restaurantId}/menu`));
 };
 
 export const createPublicOrder = async (order) => {
-  const res = await fetch(`${BASE_URL}/orders`, {
+  const res = await backendFetch("/orders", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(order),
   });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.detail || "No se pudo crear el pedido.");
-  return data;
+  return backendJson(res);
 };
 
 export const trackPublicOrder = async (trackingToken) => {
-  const res = await fetch(`${BASE_URL}/public/orders/lookup`, {
+  const res = await backendFetch("/public/orders/lookup", {
     method: "POST",
     headers: { "X-Order-Token": trackingToken },
   });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.detail || "No se encontró el pedido.");
-  return data;
+  return backendJson(res);
 };
 
 export const sendPublicChatMessage = async ({ restaurantId, message, sessionId }) => {
-  const res = await fetch(`${BASE_URL}/public/chat`, {
+  const res = await backendFetch("/public/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -110,14 +90,12 @@ export const sendPublicChatMessage = async ({ restaurantId, message, sessionId }
       session_id: sessionId,
     }),
   });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.detail || "No se pudo responder al mensaje.");
-  return data;
+  return backendJson(res);
 };
 
 export const streamPublicChatMessage = async ({ restaurantId, message, sessionId, cart, trackingToken, productId, signal, onChunk }) => {
   const started = performance.now();
-  const res = await fetch(`${BASE_URL}/public/chat/stream`, {
+  const res = await backendFetch("/public/chat/stream", {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
     body: JSON.stringify({
@@ -128,10 +106,6 @@ export const streamPublicChatMessage = async ({ restaurantId, message, sessionId
     }),
     signal,
   });
-  if (!res.ok) {
-    const data = await res.json().catch(() => ({}));
-    throw new Error(data.detail || "No se pudo responder al mensaje.");
-  }
   if (!res.body || !res.headers.get("content-type")?.includes("text/event-stream")) {
     throw new Error("El servidor no pudo iniciar la respuesta en vivo.");
   }
@@ -190,36 +164,30 @@ export const deleteProduct = (productId) =>
   request(`/menu/${productId}`, { method: "DELETE" });
 
 export const simulatePayment = async (trackingToken, payment) => {
-  const res = await fetch(`${BASE_URL}/orders/payment`, {
+  const res = await backendFetch("/orders/payment", {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Order-Token": trackingToken },
     body: JSON.stringify(payment),
   });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.detail || "No se pudo procesar el pago.");
-  return data;
+  return backendJson(res);
 };
 
 export const confirmDelivery = async (trackingToken) => {
-  const res = await fetch(
-    `${BASE_URL}/orders/confirm-delivery`,
+  const res = await backendFetch(
+    "/orders/confirm-delivery",
     {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Order-Token": trackingToken },
       body: JSON.stringify({ tracking_token: trackingToken }),
     },
   );
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.detail || "No se pudo confirmar la recepción.");
-  return data;
+  return backendJson(res);
 };
 
 export const getOrderNotifications = async (trackingToken) => {
-  const res = await fetch(
-    `${BASE_URL}/public/orders/notifications`,
+  const res = await backendFetch(
+    "/public/orders/notifications",
     { method: "POST", headers: { "X-Order-Token": trackingToken } },
   );
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.detail || "No se pudieron cargar las notificaciones.");
-  return data;
+  return backendJson(res);
 };

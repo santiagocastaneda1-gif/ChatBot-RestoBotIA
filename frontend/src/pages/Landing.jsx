@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import LoginPage from "./Login.jsx";
 import { registerRestaurant } from "../api.js";
+import { supabaseAuthError } from "../auth.js";
 import { supabase } from "../supabase.js";
 import PreferenceControls from "../components/PreferenceControls.jsx";
 import { usePreferences } from "../preferences.js";
@@ -74,7 +75,7 @@ function Setup({ onBack }) {
           },
         },
       });
-      if (signUpError) throw new Error(signUpError.message);
+      if (signUpError) throw supabaseAuthError(signUpError);
       if (!data.session) {
         throw new Error("Revisa tu correo para confirmar la cuenta antes de continuar.");
       }

@@ -138,6 +138,19 @@ is changed by this migration. Verify the live schema, existing policies and
 product image storage permissions in the target Supabase project before
 deployment; the backend also checks restaurant ownership.
 
+If the backend is deployed before this migration, requests that load products
+or order items can fail with HTTP 500 because `products.category`,
+`order_items.product_name`, or `order_items.unit_price` do not exist. Apply
+the migration to the correct Supabase project after authorization; do not
+disable RLS or treat the error as an empty menu. The browser API base URL is
+configured once through `VITE_API_URL` at frontend build time. For a deployed
+frontend, use the HTTPS backend URL, not localhost. Locally the default is
+`http://localhost:8000`. FastAPI permits the explicitly listed frontend
+origins, including `localhost:5173` and `127.0.0.1:5173`; add a specific
+deployed origin if using a different domain. Network/CORS errors and HTTP
+errors are reported separately, including the HTTP status and server detail
+when the browser receives them.
+
 For a local demonstration, start FastAPI from `backend` with
 `python -m uvicorn app.main:app --reload` and Vite from `frontend` with
 `npm run dev`. Configure the backend's database and Supabase Auth as described

@@ -139,6 +139,12 @@ class OrderFlowTests(unittest.TestCase):
         created = self.client.post("/menu", json=payload)
         self.assertEqual(created.status_code, 200, created.text)
         product_id = created.json()["id"]
+        public_menu = self.client.get("/public/restaurants/1/menu")
+        self.assertEqual(public_menu.status_code, 200)
+        self.assertEqual(
+            next(item for item in public_menu.json() if item["id"] == product_id)["category"],
+            "Bebidas",
+        )
         payload.update(name="Jugo", price=5, category="Naturales", available=False)
         self.assertEqual(self.client.patch(f"/menu/{product_id}", json=payload).json()["category"], "Naturales")
         self.assertEqual(self.client.post("/menu", json={**payload, "price": -1}).status_code, 422)

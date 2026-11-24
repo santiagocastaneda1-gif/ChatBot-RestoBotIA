@@ -187,6 +187,7 @@ export default function PublicExperiencePage() {
         <RestaurantDirectory
           restaurants={restaurants}
           loading={loading}
+          hasError={Boolean(error) && restaurants.length === 0}
           onSelect={openRestaurant}
         />
       )}
@@ -195,6 +196,7 @@ export default function PublicExperiencePage() {
           restaurant={selected}
           menu={menu}
           loading={loading}
+          hasError={Boolean(error)}
           cartCount={cart.reduce((sum, item) => sum + item.quantity, 0)}
           onAdd={addToCart}
           onCart={() => setView("cart")}
@@ -237,7 +239,7 @@ export default function PublicExperiencePage() {
   );
 }
 
-function RestaurantDirectory({ restaurants, loading, onSelect }) {
+function RestaurantDirectory({ restaurants, loading, hasError, onSelect }) {
   return (
     <section className="public-directory">
       <div className="public-hero">
@@ -247,7 +249,7 @@ function RestaurantDirectory({ restaurants, loading, onSelect }) {
       </div>
       {loading ? (
         <div className="public-loading">Cargando restaurantes...</div>
-      ) : restaurants.length === 0 ? (
+      ) : hasError ? null : restaurants.length === 0 ? (
         <div className="public-empty">
           <span>⌕</span>
           <h2>No hay restaurantes disponibles</h2>
@@ -278,7 +280,7 @@ function RestaurantDirectory({ restaurants, loading, onSelect }) {
   );
 }
 
-function RestaurantMenu({ restaurant, menu, loading, cartCount, onAdd, onCart, onBack }) {
+function RestaurantMenu({ restaurant, menu, loading, hasError, cartCount, onAdd, onCart, onBack }) {
   const [category, setCategory] = useState("");
   const categories = [...new Set(menu.map((product) => product.category).filter(Boolean))].sort();
   const visible = category ? menu.filter((product) => product.category === category) : menu;
@@ -306,7 +308,7 @@ function RestaurantMenu({ restaurant, menu, loading, cartCount, onAdd, onCart, o
       </div>
       {loading ? (
         <div className="public-loading">Cargando menú...</div>
-      ) : menu.length === 0 ? (
+      ) : hasError ? null : menu.length === 0 ? (
         <div className="public-empty">
           <h2>El menú aún no tiene productos disponibles</h2>
         </div>

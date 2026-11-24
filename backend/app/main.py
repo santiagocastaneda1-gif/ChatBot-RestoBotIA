@@ -83,20 +83,6 @@ app = FastAPI(
     version="1.0.0",
 )
 
-# Permite que el panel admin en React (localhost:5173 por defecto con Vite)
-# consuma la API en desarrollo.
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "https://chat-bot-resto-bot-f0o6o4o9e.vercel.app",
-        "https://chat-bot-resto-bot-2p74m19g0.vercel.app",
-        "https://chat-bot-resto-bot-ia.vercel.app",
-    ],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
 app.include_router(auth.router)
 app.include_router(public_api.router)
 app.include_router(ai_chat.router)
@@ -113,3 +99,18 @@ def health_check():
         "service": "RestoBot IA",
         "chat_engine": "rules",
     }
+
+
+# Wrap the entire application so even unhandled HTTP 500 responses carry CORS headers.
+app = CORSMiddleware(
+    app=app,
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "https://chat-bot-resto-bot-f0o6o4o9e.vercel.app",
+        "https://chat-bot-resto-bot-2p74m19g0.vercel.app",
+        "https://chat-bot-resto-bot-ia.vercel.app",
+    ],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)

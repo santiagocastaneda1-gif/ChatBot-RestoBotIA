@@ -1,4 +1,5 @@
 import { supabase } from "./supabase.js";
+import { backendFetch, backendJson } from "./http.js";
 
 const STORAGE_KEY = "restobot_session";
 
@@ -14,32 +15,13 @@ export function clearSession() {
 
 export async function login(email, password) {
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) throw new Error(error.message || "Usuario o contraseña incorrectos");
+  if (error) throw supabaseAuthError(error);
   if (!data.session) throw new Error("Supabase no devolvió una sesión activa.");
 
-  const apiUrl =
-    import.meta.env.VITE_API_URL ||
-    (import.meta.env.PROD
-      ? "https://chat-bot-resto-bot-ia-c3iu.vercel.app"
-      : "http://localhost:8000");
-  let response;
-  try {
-    response = await fetch(`${apiUrl}/auth/me`, {
-      headers: { Authorization: `Bearer ${data.session.access_token}` },
-    });
-  } catch {
-    throw new Error(
-      "No se pudo contactar el backend. Revisa VITE_API_URL y que el backend esté desplegado."
-    );
-  }
-  const profile = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    throw new Error(
-      profile.detail
-        ? `Backend (${response.status}): ${profile.detail}`
-        : `El backend respondió con estado ${response.status}.`
-    );
-  }
+  const response = await backendFetch("/auth/me", {
+    headers: { Authorization: `Bearer ${data.session.access_token}` },
+  });
+  const profile = await backendJson(response);
 
   const session = {
     token: data.session.access_token,
@@ -53,6 +35,13 @@ export async function login(email, password) {
   };
   localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
   return session;
+}
+
+export function supabaseAuthError(error) {
+  if (error.name === "AuthRetryableFetchError" || error.message === "Failed to fetch") {
+    return new Error(`No se pudo conectar con Supabase Auth. Detalle: ${error.message}`, { cause: error });
+  }
+  return error;
 }
 
 export function authHeaders() {
