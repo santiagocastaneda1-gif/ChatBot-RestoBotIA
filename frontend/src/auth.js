@@ -44,7 +44,8 @@ export function supabaseAuthError(error) {
   return error;
 }
 
-export function authHeaders() {
-  const session = getSession();
-  return session ? { Authorization: `Bearer ${session.token}` } : {};
+export async function authHeaders() {
+  const { data, error } = await supabase.auth.getSession();
+  if (error) throw supabaseAuthError(error);
+  return data.session ? { Authorization: `Bearer ${data.session.access_token}` } : {};
 }

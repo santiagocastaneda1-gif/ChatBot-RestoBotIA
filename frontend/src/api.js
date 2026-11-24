@@ -5,7 +5,7 @@ async function request(path, options = {}) {
   try {
     const res = await backendFetch(path, {
       ...options,
-      headers: { ...authHeaders(), ...(options.headers || {}) },
+      headers: { ...await authHeaders(), ...(options.headers || {}) },
     });
     return backendJson(res);
   } catch (error) {
@@ -35,12 +35,12 @@ export const createProduct = (product) =>
     body: JSON.stringify(product),
   });
 
-export const registerRestaurant = (registration, accessToken) =>
+export const registerRestaurant = async (registration, accessToken) =>
   backendFetch("/auth/register", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : authHeaders()),
+      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : await authHeaders()),
     },
     body: JSON.stringify(registration),
   }).then(backendJson);
