@@ -170,16 +170,16 @@ export default function PublicExperiencePage() {
           <span className="brand-symbol">✦</span>
           <span><strong>RestoBot</strong> <em>AI</em></span>
         </button>
-        <nav>
+        <nav aria-label="Navegación de clientes">
           <button onClick={() => window.location.assign("/")}>Inicio</button>
           <button onClick={() => setView("restaurants")}>Restaurantes</button>
           {selected && <button onClick={() => setView("menu")}>Menú</button>}
           {selected && <button onClick={() => setView("cart")}>Carrito ({cart.reduce((sum, item) => sum + item.quantity, 0)})</button>}
           <button onClick={() => setView("tracking")}>Mis pedidos</button>
+          <button className="public-admin-link" onClick={() => window.location.assign("/login")}>
+            Soy restaurante
+          </button>
         </nav>
-        <button className="public-admin-link" onClick={() => window.location.assign("/login")}>
-          Soy restaurante
-        </button>
         <PreferenceControls compact />
       </header>
       {error && <div className="public-error">{error}</div>}
@@ -230,10 +230,12 @@ export default function PublicExperiencePage() {
         }} />}
 
       {selected && (
-        <ChatWidget key={`chat-${selected.id}`} restaurant={selected} cart={cart}
-          trackingToken={trackingToken} onCartAction={applyChatCartAction}
-          onMenu={() => setView("menu")} onCart={() => setView("cart")}
-          onTracking={() => setView("tracking")} />
+        <div hidden={view === "restaurants"}>
+          <ChatWidget key={`chat-${selected.id}`} restaurant={selected} cart={cart}
+            trackingToken={trackingToken} onCartAction={applyChatCartAction}
+            onMenu={() => setView("menu")} onCart={() => setView("cart")}
+            onTracking={() => setView("tracking")} />
+        </div>
       )}
     </main>
   );
@@ -244,7 +246,7 @@ function RestaurantDirectory({ restaurants, loading, hasError, onSelect }) {
     <section className="public-directory">
       <div className="public-hero">
         <div className="eyebrow">RESTAURANTES CERCA DE TI</div>
-        <h1>Encuentra tu próximo<br /><span>plato favorito.</span></h1>
+        <h1>Encuentra tu próximo <span>plato favorito.</span></h1>
         <p>Explora menús reales y realiza tu pedido sin salir de la plataforma.</p>
       </div>
       {loading ? (
@@ -258,7 +260,7 @@ function RestaurantDirectory({ restaurants, loading, hasError, onSelect }) {
       ) : (
         <div className="restaurant-grid">
           {restaurants.map((restaurant) => (
-            <button className="restaurant-card" key={restaurant.id} onClick={() => onSelect(restaurant)}>
+            <article className="restaurant-card" key={restaurant.id}>
               <div className="restaurant-card-cover">
                 {restaurant.logo_url ? (
                   <img src={restaurant.logo_url} alt={`Logo de ${restaurant.name}`} />
@@ -267,12 +269,14 @@ function RestaurantDirectory({ restaurants, loading, hasError, onSelect }) {
                 )}
               </div>
               <div className="restaurant-card-body">
-                <small>{restaurant.business_type}</small>
                 <h2>{restaurant.name}</h2>
+                <small>{restaurant.business_type}</small>
                 <p>{restaurant.description || "Consulta el menú y realiza tu pedido."}</p>
-                <span className="restaurant-card-link">Ver menú →</span>
+                <button className="restaurant-card-link" type="button" onClick={() => onSelect(restaurant)}>
+                  Ver menú <span aria-hidden="true">→</span>
+                </button>
               </div>
-            </button>
+            </article>
           ))}
         </div>
       )}

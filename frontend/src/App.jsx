@@ -26,6 +26,7 @@ export default function App() {
   const [session, setSession] = useState(getSession());
   const [tab, setTab] = useState("dashboard");
   const [showOptions, setShowOptions] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const path = window.location.pathname;
 
   if (path.startsWith("/explorar") || path.startsWith("/pedido")) {
@@ -70,40 +71,48 @@ export default function App() {
   return (
     <div className="shell">
       <aside className="sidebar">
-        <div className="sidebar-brand">
-          <span className="sidebar-mark">✦</span>
-          <div>
-            <strong>RestoBot <em>AI</em></strong>
-            <span className="sidebar-subtitle">Centro de operaciones</span>
+        <div className="sidebar-heading">
+          <div className="sidebar-brand">
+            <span className="sidebar-mark">✦</span>
+            <div>
+              <strong>RestoBot <em>AI</em></strong>
+              <span className="sidebar-subtitle">Centro de operaciones</span>
+            </div>
           </div>
+          <button className="sidebar-toggle" type="button" aria-expanded={sidebarOpen}
+            aria-controls="owner-navigation" onClick={() => setSidebarOpen((open) => !open)}>
+            {sidebarOpen ? "Cerrar" : "Menú"} <span aria-hidden="true">{sidebarOpen ? "×" : "☰"}</span>
+          </button>
         </div>
 
-        <nav className="sidebar-nav">
-          {visibleTabs.map(([key, t]) => (
-            <button
-              key={key}
-              className={active === key ? "active" : ""}
-              onClick={() => setTab(key)}
-            >
-              <span className="nav-icon">{t.icon}</span>
-              {t.label}
-            </button>
-          ))}
-        </nav>
+        <div id="owner-navigation" className={`sidebar-menu${sidebarOpen ? " is-open" : ""}`}>
+          <nav className="sidebar-nav" aria-label="Navegación del restaurante">
+            {visibleTabs.map(([key, t]) => (
+              <button
+                key={key}
+                className={active === key ? "active" : ""}
+                onClick={() => { setTab(key); setSidebarOpen(false); }}
+              >
+                <span className="nav-icon">{t.icon}</span>
+                {t.label}
+              </button>
+            ))}
+          </nav>
 
-        <div className="sidebar-footer">
-          <div className="session-info">
-            <span className="session-user">{session.username}</span>
-            <span className={`role-badge role-${session.role}`}>{session.role}</span>
-          </div>
-          <button className="logout-btn" onClick={handleLogout}>
-            Cerrar sesión
-          </button>
-          {session.role === "admin" && (
-            <button className="account-options-btn" onClick={() => setShowOptions(true)}>
-              Opciones de cuenta
+          <div className="sidebar-footer">
+            <div className="session-info">
+              <span className="session-user">{session.username}</span>
+              <span className={`role-badge role-${session.role}`}>{session.role}</span>
+            </div>
+            <button className="logout-btn" onClick={handleLogout}>
+              Cerrar sesión
             </button>
-          )}
+            {session.role === "admin" && (
+              <button className="account-options-btn" onClick={() => setShowOptions(true)}>
+                Opciones de cuenta
+              </button>
+            )}
+          </div>
         </div>
       </aside>
 
