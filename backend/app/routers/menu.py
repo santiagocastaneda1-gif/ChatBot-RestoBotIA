@@ -1,5 +1,6 @@
 """RF01: consulta y gestión del menú (para chatbot y panel admin)."""
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.security import get_current_user, require_role
@@ -51,6 +52,15 @@ def delete_product(
     ).first()
     if not db_product:
         raise HTTPException(status_code=404, detail="Producto no encontrado")
+    if db.query(db_models.OrderItemDB.id).filter_by(product_id=product_id).first():
+        raise HTTPException(
+            status_code=409,
+            detail="Este producto aparece en pedidos. Desactiva su disponibilidad para conservar el historial.",
+        )
     db.delete(db_product)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="El producto está asociado a un pedido; desactívalo en lugar de eliminarlo.")
     return {"deleted": True, "id": product_id}

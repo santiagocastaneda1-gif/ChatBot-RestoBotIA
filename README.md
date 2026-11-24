@@ -57,10 +57,8 @@ The internal workspace provides the following components:
 
 - **Dashboard** — daily and cumulative order statistics, revenue summaries,
   and order status distribution.
-- **Orders** — a visual workflow board for received, preparing, in-transit,
-  and delivered orders.
-- **Menu** — product creation and availability management for the restaurant
-  catalog.
+- **Orders** — a read-only list of simulated orders, details and status history.
+- **Menu** — tenant-scoped product creation, editing, categories and availability.
 - **Human attention** — a handoff queue for conversations that require staff
   assistance.
 - **Restaurant context bar** — active restaurant identity and service status
@@ -101,9 +99,54 @@ session IDs are bearer secrets: keep them private. Recent conversation history
 is limited to 12 messages. Previously supplied short or invalid session IDs
 are rejected; start a new conversation if one is rejected. Popular products are based only on quantities from
 recorded paid, non-cancelled orders in that restaurant; if none exist, the bot
-says popularity data is unavailable. The current schema has no product
-categories, opening hours or FAQ records, so the bot does not invent them.
+says popularity data is unavailable. Opening hours and FAQ records are not
+stored, so the bot does not invent them.
 Older AI-related environment variables are no longer used.
+
+### Checkout and simulated tracking
+
+The public experience is currently a guest experience; Supabase Auth accounts
+are restaurant staff accounts, not authenticated customer accounts. A guest's
+cart and private order tokens are saved in that browser's local storage. Tokens
+are bearer credentials: anyone with one can see that order; clearing browser
+storage or switching devices loses access unless the token was saved separately.
+Do not share tokens or use a shared device. Existing tokens remain usable; new
+orders store a SHA-256 digest instead of the token itself. The browser generates
+the token with Web Crypto before submission, so a retry uses the same token and
+does not create another order. No phone number, address or payment details are
+saved in local storage.
+The current frontend sends tracking tokens in the `X-Order-Token` header rather
+than the URL. Legacy token-in-URL endpoints remain for compatibility and can
+expose those tokens in server access logs; migrate older consumers away from them.
+
+Payment and delivery are demonstrations, not real transactions or GPS.
+After a simulated payment is approved, order states advance based on the
+persisted `next_transition_at`; each overdue step and its notification is
+persisted atomically when the customer, chatbot or restaurant panel queries
+the order. No always-running worker is required. `ORDER_AUTOMATION_SECONDS`
+(default 30) controls the interval between steps. Rejected or unpaid orders do
+not advance. Manually advancing orders via the old status endpoint is disabled.
+
+Before deploying this version, apply
+`supabase/migrations/20261124010000_order_item_snapshots_and_product_categories.sql`
+using the project's normal migration procedure. It adds optional product
+categories and snapshots of product names and prices on new order items.
+Historical items do not have a recorded unit price and it is not reconstructed
+from current catalog prices. Products already referenced by orders cannot be
+deleted; mark them unavailable to preserve the history instead. No RLS policy
+is changed by this migration. Verify the live schema, existing policies and
+product image storage permissions in the target Supabase project before
+deployment; the backend also checks restaurant ownership.
+
+For a local demonstration, start FastAPI from `backend` with
+`python -m uvicorn app.main:app --reload` and Vite from `frontend` with
+`npm run dev`. Configure the backend's database and Supabase Auth as described
+in `backend/.env.example`. Set `ORDER_AUTOMATION_SECONDS=2` locally for a quick
+demonstration. Sign in as a restaurant owner, create an available product and
+activate the restaurant; open `/explorar`, add the product, confirm the order,
+and approve the simulated payment. Open **Mis pedidos**, refresh the page, and
+observe the persisted progress. In the restaurant panel, inspect the same
+order's history and edit the product. No real card details are needed.
 
 The frontend communicates with the backend through a small API client that
 centralizes authenticated requests, unauthorized-session handling, and

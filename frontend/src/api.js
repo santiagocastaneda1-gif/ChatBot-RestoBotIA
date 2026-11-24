@@ -28,13 +28,6 @@ async function request(path, options = {}) {
 
 export const getOrders = () => request("/orders");
 
-export const updateOrderStatus = (orderId, status) =>
-  request(`/orders/${orderId}/status`, {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ status }),
-  });
-
 export const getMenu = () => request("/menu");
 
 export const getStats = () => request("/orders/stats/summary");
@@ -98,8 +91,9 @@ export const createPublicOrder = async (order) => {
 };
 
 export const trackPublicOrder = async (trackingToken) => {
-  const res = await fetch(`${BASE_URL}/public/orders/${encodeURIComponent(trackingToken)}/lookup`, {
+  const res = await fetch(`${BASE_URL}/public/orders/lookup`, {
     method: "POST",
+    headers: { "X-Order-Token": trackingToken },
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.detail || "No se encontró el pedido.");
@@ -196,9 +190,9 @@ export const deleteProduct = (productId) =>
   request(`/menu/${productId}`, { method: "DELETE" });
 
 export const simulatePayment = async (trackingToken, payment) => {
-  const res = await fetch(`${BASE_URL}/orders/${encodeURIComponent(trackingToken)}/payment`, {
+  const res = await fetch(`${BASE_URL}/orders/payment`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", "X-Order-Token": trackingToken },
     body: JSON.stringify(payment),
   });
   const data = await res.json().catch(() => ({}));
@@ -208,10 +202,10 @@ export const simulatePayment = async (trackingToken, payment) => {
 
 export const confirmDelivery = async (trackingToken) => {
   const res = await fetch(
-    `${BASE_URL}/orders/${encodeURIComponent(trackingToken)}/confirm-delivery`,
+    `${BASE_URL}/orders/confirm-delivery`,
     {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "X-Order-Token": trackingToken },
       body: JSON.stringify({ tracking_token: trackingToken }),
     },
   );
@@ -222,7 +216,8 @@ export const confirmDelivery = async (trackingToken) => {
 
 export const getOrderNotifications = async (trackingToken) => {
   const res = await fetch(
-    `${BASE_URL}/public/orders/${encodeURIComponent(trackingToken)}/notifications`,
+    `${BASE_URL}/public/orders/notifications`,
+    { method: "POST", headers: { "X-Order-Token": trackingToken } },
   );
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.detail || "No se pudieron cargar las notificaciones.");

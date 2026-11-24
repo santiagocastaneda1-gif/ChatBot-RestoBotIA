@@ -10,9 +10,41 @@ import {
   getOrderNotifications,
 } from "../api.js";
 import PreferenceControls from "../components/PreferenceControls.jsx";
-import { t, usePreferences } from "../preferences.js";
+import { usePreferences } from "../preferences.js";
 
 const money = (value) => `$${Number(value || 0).toFixed(2)}`;
+const PUBLIC_STORAGE = "restobot_public_orders_v1";
+const CART_PREFIX = "restobot_cart_";
+
+function storedOrders() {
+  try {
+    const data = JSON.parse(localStorage.getItem(PUBLIC_STORAGE) || "[]");
+    return Array.isArray(data) ? data.filter((item) => item?.token && item?.restaurantId) : [];
+  } catch {
+    return [];
+  }
+}
+
+function storedCart(id) {
+  try {
+    const data = JSON.parse(localStorage.getItem(`${CART_PREFIX}${id}`) || "[]");
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
+}
+
+function newToken() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) =>
+    byte.toString(16).padStart(2, "0")).join("");
+}
+
+function reconcileCart(cart, menu) {
+  return cart.map((item) => {
+    const current = menu.find((product) => product.id === item.id);
+    return current ? { ...current, quantity: item.quantity, unavailable: false } : { ...item, unavailable: true };
+  });
+}
 
 export default function PublicExperiencePage() {
   usePreferences();
@@ -20,33 +52,69 @@ export default function PublicExperiencePage() {
   const [selected, setSelected] = useState(null);
   const [menu, setMenu] = useState([]);
   const [cart, setCart] = useState([]);
-  const [trackingToken, setTrackingToken] = useState("");
+  const [savedOrders, setSavedOrders] = useState(storedOrders);
+  const [trackingToken, setTrackingToken] = useState(() => storedOrders()[0]?.token || "");
   const [view, setView] = useState(
     window.location.pathname.startsWith("/pedido") ? "tracking" : "restaurants"
   );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const selectedRef = useRef(null);
 
   useEffect(() => {
     getPublicRestaurants()
-      .then(setRestaurants)
+      .then((items) => {
+        setRestaurants(items);
+        const id = Number(localStorage.getItem("restobot_selected_restaurant"));
+        const restaurant = items.find((item) => item.id === id);
+        if (restaurant) {
+          selectedRef.current = restaurant.id;
+          setSelected(restaurant);
+          setCart(storedCart(restaurant.id));
+          getPublicMenu(restaurant.id).then((products) => {
+            if (selectedRef.current !== restaurant.id) return;
+            setMenu(products);
+            setCart((current) => reconcileCart(current, products));
+          }).catch((err) => setError(err.message));
+        }
+      })
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   }, []);
 
+  useEffect(() => {
+    if (selected) localStorage.setItem(`${CART_PREFIX}${selected.id}`, JSON.stringify(cart));
+  }, [selected, cart]);
+
+  const rememberOrder = (order, restaurantId) => {
+    const record = { token: order.tracking_token, restaurantId, id: order.id };
+    setTrackingToken(record.token);
+    setSavedOrders((current) => {
+      const next = [record, ...current.filter((item) => item.token !== record.token)];
+      localStorage.setItem(PUBLIC_STORAGE, JSON.stringify(next));
+      return next;
+    });
+  };
+
   const openRestaurant = async (restaurant) => {
+    selectedRef.current = restaurant.id;
     setSelected(restaurant);
-    setCart([]);
-    setTrackingToken("");
+    setCart(storedCart(restaurant.id));
+    setTrackingToken(savedOrders.find((item) => item.restaurantId === restaurant.id)?.token || "");
+    localStorage.setItem("restobot_selected_restaurant", String(restaurant.id));
     setError("");
     setView("menu");
     setLoading(true);
     try {
-      setMenu(await getPublicMenu(restaurant.id));
+      const products = await getPublicMenu(restaurant.id);
+      if (selectedRef.current === restaurant.id) {
+        setMenu(products);
+        setCart((current) => reconcileCart(current, products));
+      }
     } catch (err) {
-      setError(err.message);
+      if (selectedRef.current === restaurant.id) setError(err.message);
     } finally {
-      setLoading(false);
+      if (selectedRef.current === restaurant.id) setLoading(false);
     }
   };
 
@@ -105,22 +173,15 @@ export default function PublicExperiencePage() {
         <nav>
           <button onClick={() => window.location.assign("/")}>Inicio</button>
           <button onClick={() => setView("restaurants")}>Restaurantes</button>
-          {cart.length > 0 && <button onClick={() => setView("cart")}>Carrito ({cart.length})</button>}
-          <button onClick={() => setView("tracking")}>Seguir pedido</button>
+          {selected && <button onClick={() => setView("menu")}>Menú</button>}
+          {selected && <button onClick={() => setView("cart")}>Carrito ({cart.reduce((sum, item) => sum + item.quantity, 0)})</button>}
+          <button onClick={() => setView("tracking")}>Mis pedidos</button>
         </nav>
         <button className="public-admin-link" onClick={() => window.location.assign("/login")}>
           Soy restaurante
         </button>
         <PreferenceControls compact />
       </header>
-      {cart.length > 0 && view !== "cart" && (
-        <button className="public-cart-fab" onClick={() => setView("cart")}>
-          <span>▤</span>
-          <b>{t("cart")}</b>
-          <em>{cart.reduce((sum, item) => sum + item.quantity, 0)}</em>
-        </button>
-      )}
-
       {error && <div className="public-error">{error}</div>}
       {view === "restaurants" && (
         <RestaurantDirectory
@@ -130,13 +191,14 @@ export default function PublicExperiencePage() {
         />
       )}
       {view === "menu" && selected && (
-        <RestaurantMenu
+        <RestaurantMenu key={`menu-${selected.id}`}
           restaurant={selected}
           menu={menu}
           loading={loading}
           cartCount={cart.reduce((sum, item) => sum + item.quantity, 0)}
           onAdd={addToCart}
           onCart={() => setView("cart")}
+          onBack={() => setView("restaurants")}
         />
       )}
       {view === "cart" && selected && (
@@ -146,13 +208,27 @@ export default function PublicExperiencePage() {
           total={total}
           onQuantity={updateQuantity}
           onBack={() => setView("menu")}
-          onOrderCreated={(order) => setTrackingToken(order.tracking_token || "")}
+          onOrderCreated={(order) => rememberOrder(order, selected.id)}
+          onPaymentApproved={() => {
+            localStorage.removeItem(`restobot_pending_${selected.id}`);
+            setCart([]);
+          }}
+          onPaymentComplete={() => setView("tracking")}
         />
       )}
-      {view === "tracking" && <OrderTrackingPage onOrderLookup={setTrackingToken} />}
+      {view === "tracking" && <OrderTrackingPage trackingToken={trackingToken} savedOrders={savedOrders}
+        onPaymentComplete={(restaurantId) => {
+          localStorage.removeItem(`restobot_pending_${restaurantId}`);
+          localStorage.removeItem(`${CART_PREFIX}${restaurantId}`);
+          if (selectedRef.current === restaurantId) setCart([]);
+        }}
+        onOrderLookup={(token, order) => {
+          setTrackingToken(token);
+          if (order?.restaurant_id) rememberOrder({ tracking_token: token, id: order.id }, order.restaurant_id);
+        }} />}
 
       {selected && (
-        <ChatWidget key={selected.id} restaurant={selected} cart={cart}
+        <ChatWidget key={`chat-${selected.id}`} restaurant={selected} cart={cart}
           trackingToken={trackingToken} onCartAction={applyChatCartAction}
           onMenu={() => setView("menu")} onCart={() => setView("cart")}
           onTracking={() => setView("tracking")} />
@@ -202,10 +278,13 @@ function RestaurantDirectory({ restaurants, loading, onSelect }) {
   );
 }
 
-function RestaurantMenu({ restaurant, menu, loading, cartCount, onAdd, onCart }) {
+function RestaurantMenu({ restaurant, menu, loading, cartCount, onAdd, onCart, onBack }) {
+  const [category, setCategory] = useState("");
+  const categories = [...new Set(menu.map((product) => product.category).filter(Boolean))].sort();
+  const visible = category ? menu.filter((product) => product.category === category) : menu;
   return (
     <section className="public-menu">
-      <button className="public-back" onClick={() => window.location.assign("/explorar")}>
+      <button className="public-back" onClick={onBack}>
         ← Todos los restaurantes
       </button>
       <div className="public-menu-heading">
@@ -232,8 +311,14 @@ function RestaurantMenu({ restaurant, menu, loading, cartCount, onAdd, onCart })
           <h2>El menú aún no tiene productos disponibles</h2>
         </div>
       ) : (
+        <>
+        {categories.length > 0 && <div className="category-filters" aria-label="Categorías">
+          <button className={!category ? "active" : ""} onClick={() => setCategory("")}>Todos</button>
+          {categories.map((name) => <button key={name} className={category === name ? "active" : ""}
+            onClick={() => setCategory(name)}>{name}</button>)}
+        </div>}
         <div className="product-grid">
-          {menu.map((product) => (
+          {visible.map((product) => (
             <article className="product-card" key={product.id}>
               <div className="product-card-icon">
                 {product.image_url ? (
@@ -243,6 +328,7 @@ function RestaurantMenu({ restaurant, menu, loading, cartCount, onAdd, onCart })
                 )}
               </div>
               <div>
+                {product.category && <small className="product-category">{product.category}</small>}
                 <h2>{product.name}</h2>
                 <p>{product.description || "Disponible para pedir."}</p>
               </div>
@@ -253,12 +339,13 @@ function RestaurantMenu({ restaurant, menu, loading, cartCount, onAdd, onCart })
             </article>
           ))}
         </div>
+        </>
       )}
     </section>
   );
 }
 
-function CartPage({ restaurant, cart, total, onQuantity, onBack, onOrderCreated }) {
+function CartPage({ restaurant, cart, total, onQuantity, onBack, onOrderCreated, onPaymentApproved, onPaymentComplete }) {
   const [form, setForm] = useState({ customer_phone: "", delivery_address: "", notes: "" });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -269,7 +356,14 @@ function CartPage({ restaurant, cart, total, onQuantity, onBack, onOrderCreated 
     setLoading(true);
     setError("");
     try {
+      const key = `restobot_pending_${restaurant.id}`;
+      if (cart.some((item) => item.unavailable)) {
+        throw new Error("Retira los productos que ya no están disponibles antes de continuar.");
+      }
+      const token = localStorage.getItem(key) || newToken();
+      localStorage.setItem(key, token);
       const order = await createPublicOrder({
+        tracking_token: token,
         restaurant_id: restaurant.id,
         customer_phone: form.customer_phone.trim(),
         delivery_address: form.delivery_address.trim(),
@@ -289,9 +383,11 @@ function CartPage({ restaurant, cart, total, onQuantity, onBack, onOrderCreated 
     return (
       <SimulatedPayment
         order={created}
-        total={total}
-        cart={cart}
+        total={created.total}
+        cart={created.items}
         restaurant={restaurant}
+        onApproved={onPaymentApproved}
+        onComplete={onPaymentComplete}
       />
     );
   }
@@ -316,6 +412,7 @@ function CartPage({ restaurant, cart, total, onQuantity, onBack, onOrderCreated 
             <div>
               <h2>{item.name}</h2>
               <span>{money(item.price)} c/u</span>
+              {item.unavailable && <p className="public-error-inline">Ya no está disponible. Retíralo del carrito.</p>}
             </div>
             <div className="quantity-control">
               <button type="button" onClick={() => onQuantity(item.id, item.quantity - 1)}>−</button>
@@ -332,6 +429,7 @@ function CartPage({ restaurant, cart, total, onQuantity, onBack, onOrderCreated 
         <label>
           Teléfono
           <input
+            type="tel"
             value={form.customer_phone}
             onChange={(event) => setForm({ ...form, customer_phone: event.target.value })}
             placeholder="+57 300 000 0000"
@@ -367,7 +465,7 @@ function CartPage({ restaurant, cart, total, onQuantity, onBack, onOrderCreated 
   );
 }
 
-function SimulatedPayment({ order, total, cart, restaurant }) {
+function SimulatedPayment({ order, total, cart, restaurant, onApproved, onComplete }) {
   const [method, setMethod] = useState("Tarjeta demostrativa");
   const [processing, setProcessing] = useState(false);
   const [result, setResult] = useState(null);
@@ -377,10 +475,12 @@ function SimulatedPayment({ order, total, cart, restaurant }) {
     setResult(null);
     await new Promise((resolve) => window.setTimeout(resolve, 900));
     try {
-      setResult(await simulatePayment(order.tracking_token, {
+      const response = await simulatePayment(order.tracking_token, {
         method,
         approve: approved,
-      }));
+      });
+      setResult(response);
+      if (response.approved) onApproved();
     } catch (error) {
       setResult({ error: error.message });
     } finally {
@@ -395,8 +495,8 @@ function SimulatedPayment({ order, total, cart, restaurant }) {
         <div className="eyebrow">PAGO APROBADO · DEMOSTRACIÓN</div>
         <h1>¡Pago simulado aprobado!</h1>
         <p>El pedido fue confirmado y comenzará su recorrido automático.</p>
-        <code>{order.tracking_token}</code>
-        <button className="primary-button" onClick={() => window.location.assign("/pedido")}>
+        <p>Tu identificador de seguimiento se guardó en este navegador.</p>
+        <button className="primary-button" onClick={onComplete}>
           Consultar seguimiento
         </button>
       </section>
@@ -409,6 +509,7 @@ function SimulatedPayment({ order, total, cart, restaurant }) {
         <div className="eyebrow">RESULTADO DEL PAGO</div>
         <h1>No se pudo completar</h1>
         <p className="public-error-inline">{result.error}</p>
+        <button className="primary-button" onClick={() => setResult(null)}>Intentar nuevamente</button>
       </section>
     );
   }
@@ -457,10 +558,10 @@ function SimulatedPayment({ order, total, cart, restaurant }) {
       <aside className="payment-summary">
         <span className="eyebrow">RESUMEN</span>
         <h2>{restaurant.name}</h2>
-        {cart.map((item) => (
-          <div key={item.id}>
-            <span>{item.quantity} × {item.name}</span>
-            <strong>{money(item.price * item.quantity)}</strong>
+        {cart.map((item, index) => (
+          <div key={`${item.product_id}-${index}`}>
+            <span>{item.quantity} × {item.product_name || "Producto"}</span>
+            {item.unit_price != null && <strong>{money(item.unit_price * item.quantity)}</strong>}
           </div>
         ))}
         <footer>
@@ -472,8 +573,8 @@ function SimulatedPayment({ order, total, cart, restaurant }) {
   );
 }
 
-function OrderTrackingPage({ onOrderLookup }) {
-  const [token, setToken] = useState("");
+function OrderTrackingPage({ trackingToken, savedOrders, onOrderLookup, onPaymentComplete }) {
+  const [token, setToken] = useState(trackingToken);
   const [order, setOrder] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -482,19 +583,32 @@ function OrderTrackingPage({ onOrderLookup }) {
   const [confirmationMessage, setConfirmationMessage] = useState("");
 
   useEffect(() => {
-    if (!token || token.length < 32) return undefined;
-    if (!order) return undefined;
+    if (!trackingToken || trackingToken.length < 32) return undefined;
+    let active = true;
     const refresh = async () => {
       try {
-        setOrder(await trackPublicOrder(token.trim()));
-        setNotifications(await getOrderNotifications(token.trim()));
-      } catch {
-        // Keep the last known state if a temporary refresh fails.
+        const nextOrder = await trackPublicOrder(trackingToken);
+        const nextNotifications = await getOrderNotifications(trackingToken);
+        if (active) {
+          if (nextOrder.payment_status === "approved" &&
+              localStorage.getItem(`restobot_pending_${nextOrder.restaurant_id}`) === trackingToken) {
+            onPaymentComplete(nextOrder.restaurant_id);
+          }
+          setOrder(nextOrder);
+          setNotifications(nextNotifications);
+          setError("");
+        }
+      } catch (err) {
+        if (active) setError(`No se pudo actualizar el seguimiento: ${err.message}`);
       }
     };
+    setToken(trackingToken);
+    setOrder(null);
+    setNotifications([]);
+    refresh();
     const interval = window.setInterval(refresh, 5000);
-    return () => window.clearInterval(interval);
-  }, [token, Boolean(order)]);
+    return () => { active = false; window.clearInterval(interval); };
+  }, [trackingToken]);
 
   const lookup = async (event) => {
     event.preventDefault();
@@ -502,7 +616,7 @@ function OrderTrackingPage({ onOrderLookup }) {
     setError("");
     try {
       const nextOrder = await trackPublicOrder(token.trim());
-      onOrderLookup(token.trim());
+      onOrderLookup(token.trim(), nextOrder);
       setOrder(nextOrder);
       setNotifications(await getOrderNotifications(token.trim()));
     } catch (err) {
@@ -514,23 +628,41 @@ function OrderTrackingPage({ onOrderLookup }) {
   };
 
   const steps = [
-    ["pendiente", "Pendiente"],
-    ["aceptado", "Aceptado"],
+    ["pendiente", "Recibido"],
+    ["aceptado", "Confirmado"],
     ["en_preparacion", "En preparación"],
     ["listo_despacho", "Listo"],
     ["en_camino", "En camino"],
     ["entregado", "Entregado"],
   ];
-  const currentIndex = order ? steps.findIndex(([status]) => status === order.status) : -1;
+  const currentIndex = order ? steps.findIndex(([status]) => status === (order.status === "recibido" ? "pendiente" : order.status)) : -1;
 
   return (
     <section className="tracking-page">
       <div className="tracking-card">
         <div className="eyebrow">SEGUIMIENTO SEGURO</div>
         <h1>Consulta tu pedido</h1>
-        <p>Ingresa el identificador generado al confirmar el pedido.</p>
+        <p>Tu seguimiento se conserva en este navegador. También puedes ingresar un identificador privado.</p>
+        {savedOrders.length > 0 && (
+          <label className="saved-order-select">Tus pedidos
+            <select value={trackingToken} onChange={(event) => onOrderLookup(event.target.value)}>
+              <option value="">Selecciona un pedido</option>
+              {savedOrders.map((item) => <option value={item.token} key={item.token}>Pedido #{item.id}</option>)}
+            </select>
+          </label>
+        )}
+        {trackingToken && <button className="public-back token-copy" type="button" onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(trackingToken);
+            setConfirmationMessage("Identificador copiado. Guárdalo de forma privada.");
+          } catch {
+            setError("No se pudo copiar el identificador. Comprueba los permisos del navegador.");
+          }
+        }}>Copiar identificador privado</button>}
+        {confirmationMessage && !order && <p className="tracking-confirmation">{confirmationMessage}</p>}
         <form onSubmit={lookup}>
           <input
+            type="password"
             value={token}
             onChange={(event) => setToken(event.target.value)}
             placeholder="Identificador del pedido"
@@ -551,12 +683,31 @@ function OrderTrackingPage({ onOrderLookup }) {
               </div>
               <strong>{money(order.total)}</strong>
             </div>
+              {order.payment_status !== "approved" && order.status === "pendiente" && (
+                <div className="tracking-payment">
+                  <p>Este pedido aún espera el pago simulado.</p>
+                  <button className="primary-button" disabled={confirming} onClick={async () => {
+                    setConfirming(true);
+                    try {
+                      await simulatePayment(trackingToken, { method: "Pago de demostración", approve: true });
+                      onPaymentComplete(order.restaurant_id);
+                      setOrder(await trackPublicOrder(trackingToken));
+                      setNotifications(await getOrderNotifications(trackingToken));
+                      setError("");
+                    } catch (err) {
+                      setError(err.message);
+                    } finally {
+                      setConfirming(false);
+                    }
+                  }}>Confirmar pago simulado</button>
+                </div>
+              )}
             {order.status === "cancelado" ? (
               <div className="tracking-cancelled">Pedido cancelado</div>
             ) : (
               <div className="tracking-steps">
                 {steps.map(([status, label], index) => (
-                  <div className={index <= currentIndex ? "active" : ""} key={status}>
+                  <div className={index === currentIndex ? "active current" : index < currentIndex ? "active" : ""} key={status}>
                     <span>{index <= currentIndex ? "✓" : index + 1}</span>
                     <b>{label}</b>
                   </div>
@@ -567,7 +718,7 @@ function OrderTrackingPage({ onOrderLookup }) {
               {order.items.map((item) => (
                 <div key={item.product_name}>
                   <span>{item.quantity} × {item.product_name}</span>
-                  <strong>{money(item.unit_price * item.quantity)}</strong>
+                  {item.unit_price != null && <strong>{money(item.unit_price * item.quantity)}</strong>}
                 </div>
               ))}
             </div>
@@ -655,7 +806,7 @@ function SimulatedMap({ status }) {
 function ChatWidget({ restaurant, cart, trackingToken, onCartAction, onMenu, onCart, onTracking }) {
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState("");
-  const [sessionId, setSessionId] = useState("");
+  const [sessionId, setSessionId] = useState(() => localStorage.getItem(`restobot_chat_${restaurant.id}`) || "");
   const [messages, setMessages] = useState([
     {
       role: "assistant",
@@ -703,6 +854,7 @@ function ChatWidget({ restaurant, cart, trackingToken, onCartAction, onMenu, onC
       });
       if (mounted.current) {
         setSessionId(response.session_id);
+        localStorage.setItem(`restobot_chat_${restaurant.id}`, response.session_id);
         onCartAction(response.cart_action);
         setMessages((current) => current.map((item, index) =>
           index === current.length - 1
@@ -713,6 +865,10 @@ function ChatWidget({ restaurant, cart, trackingToken, onCartAction, onMenu, onC
     } catch (err) {
       if (mounted.current) {
         setMessages((current) => current.slice(0, -1));
+        if (err.message === "Sesión de conversación no disponible") {
+          localStorage.removeItem(`restobot_chat_${restaurant.id}`);
+          setSessionId("");
+        }
         setError(err.name === "AbortError" ? "La respuesta fue cancelada." : err.message);
       }
     } finally {

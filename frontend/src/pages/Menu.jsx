@@ -9,6 +9,7 @@ const EMPTY_PRODUCT = {
   price: 0,
   available: true,
   image_url: null,
+  category: "",
 };
 const MAX_IMAGE_SIZE = 3 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = ["image/png", "image/jpeg"];
@@ -17,6 +18,8 @@ export default function MenuPage() {
   const [products, setProducts] = useState([]);
   const [newProduct, setNewProduct] = useState(EMPTY_PRODUCT);
   const [error, setError] = useState(null);
+  const [notice, setNotice] = useState("");
+  const [loading, setLoading] = useState(true);
   const [photoFile, setPhotoFile] = useState(null);
   const [photoPreview, setPhotoPreview] = useState("");
   const [uploading, setUploading] = useState(false);
@@ -24,7 +27,8 @@ export default function MenuPage() {
   const [editingId, setEditingId] = useState(null);
 
   const loadMenu = () => {
-    getMenu().then(setProducts).catch((err) => setError(err.message));
+    getMenu().then((items) => { setProducts(items); setError(null); })
+      .catch((err) => setError(err.message)).finally(() => setLoading(false));
   };
 
   useEffect(() => {
@@ -49,6 +53,7 @@ export default function MenuPage() {
       return;
     }
     setError(null);
+    setNotice("");
     setPhotoFile(file);
     setPhotoPreview(URL.createObjectURL(file));
   };
@@ -91,6 +96,7 @@ export default function MenuPage() {
         });
       }
       setNewProduct(EMPTY_PRODUCT);
+      setNotice(editingId ? "Producto actualizado." : "Producto creado.");
       setEditingId(null);
       setPhotoFile(null);
       setPhotoPreview("");
@@ -103,10 +109,6 @@ export default function MenuPage() {
     }
   };
 
-  if (error && products.length === 0) {
-    return <p className="error">Error: {error} (¿el backend está corriendo?)</p>;
-  }
-
   return (
     <section className="menu-admin">
       <div className="section-heading">
@@ -116,6 +118,7 @@ export default function MenuPage() {
       </div>
 
       {error && <p className="public-error-inline">{error}</p>}
+      {notice && <p className="success-notice" role="status">{notice}</p>}
 
       <form onSubmit={handleSubmit} className="menu-admin-form">
         <div className="product-photo-upload">
@@ -149,6 +152,12 @@ export default function MenuPage() {
               placeholder="Nombre del producto"
               required
             />
+          </label>
+          <label>
+            Categoría
+            <input value={newProduct.category || ""} maxLength={80}
+              onChange={(event) => setNewProduct({ ...newProduct, category: event.target.value })}
+              placeholder="Ej. Bebidas" />
           </label>
           <label>
             Descripción
@@ -199,7 +208,7 @@ export default function MenuPage() {
         </div>
       </form>
 
-      {products.length === 0 ? (
+      {loading ? <div className="public-loading">Cargando productos...</div> : products.length === 0 ? (
         <div className="public-empty menu-admin-empty">
           <h3>Aún no hay productos</h3>
           <p>Agrega el primero para hacerlo visible en el menú público.</p>
@@ -220,6 +229,7 @@ export default function MenuPage() {
                   {product.available ? "Disponible" : "No disponible"}
                 </span>
                 <h3>{product.name}</h3>
+                {product.category && <small>{product.category}</small>}
                 <p>{product.description || "Sin descripción"}</p>
                 <strong>${Number(product.price).toFixed(2)}</strong>
                 <div className="menu-admin-actions">
@@ -227,12 +237,15 @@ export default function MenuPage() {
                     type="button"
                     onClick={() => {
                       setEditingId(product.id);
+                      setPhotoFile(null);
+                      if (photoInput.current) photoInput.current.value = "";
                       setNewProduct({
                         name: product.name,
                         description: product.description || "",
                         price: product.price,
                         available: product.available,
                         image_url: product.image_url || null,
+                        category: product.category || "",
                       });
                       setPhotoPreview(product.image_url || "");
                     }}
@@ -246,6 +259,7 @@ export default function MenuPage() {
                       if (!window.confirm(`¿Eliminar "${product.name}"?`)) return;
                       try {
                         await deleteProduct(product.id);
+                        setNotice("Producto eliminado.");
                         loadMenu();
                       } catch (err) {
                         setError(err.message);

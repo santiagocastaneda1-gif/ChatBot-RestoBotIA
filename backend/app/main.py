@@ -6,12 +6,9 @@ pedidos, la autenticación y el panel de administración en React.
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import inspect, text
-import threading
-import time
 
-from app.core.config import settings
 from app.models import db_models
-from app.models.database import Base, SessionLocal, engine
+from app.models.database import Base, engine
 from app.routers import ai_chat, auth, conversations, menu, orders, public_api, whatsapp
 
 Base.metadata.create_all(bind=engine)
@@ -47,6 +44,15 @@ def _ensure_restaurant_columns() -> None:
         product_columns = {column["name"] for column in inspector.get_columns("products")}
         if "image_url" not in product_columns:
             connection.execute(text("ALTER TABLE products ADD COLUMN image_url VARCHAR"))
+        if engine.dialect.name == "sqlite" and "category" not in product_columns:
+            connection.execute(text("ALTER TABLE products ADD COLUMN category VARCHAR"))
+
+        if engine.dialect.name == "sqlite":
+            item_columns = {column["name"] for column in inspector.get_columns("order_items")}
+            if "product_name" not in item_columns:
+                connection.execute(text("ALTER TABLE order_items ADD COLUMN product_name VARCHAR"))
+            if "unit_price" not in item_columns:
+                connection.execute(text("ALTER TABLE order_items ADD COLUMN unit_price FLOAT"))
 
         order_columns = {column["name"] for column in inspector.get_columns("orders")}
         if "tracking_token" not in order_columns:
@@ -98,22 +104,6 @@ app.include_router(whatsapp.router)
 app.include_router(menu.router)
 app.include_router(orders.router)
 app.include_router(conversations.router)
-
-
-@app.on_event("startup")
-def start_order_automation() -> None:
-    def worker() -> None:
-        while True:
-            db = SessionLocal()
-            try:
-                orders.advance_due_orders(db)
-            except Exception:
-                pass
-            finally:
-                db.close()
-            time.sleep(max(5, min(settings.ORDER_AUTOMATION_SECONDS, 30)))
-
-    threading.Thread(target=worker, daemon=True, name="order-automation").start()
 
 
 @app.get("/")

@@ -6,17 +6,26 @@ from datetime import datetime
 from enum import Enum
 from typing import Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 # ---------- Menú (RF01) ----------
 class Product(BaseModel):
     id: Optional[int] = None
-    name: str
-    description: str = ""
-    price: float
+    name: str = Field(min_length=1, max_length=120)
+    description: str = Field(default="", max_length=1000)
+    price: float = Field(ge=0, allow_inf_nan=False)
     available: bool = True
-    image_url: Optional[str] = None
+    image_url: Optional[str] = Field(default=None, max_length=2048)
+    category: Optional[str] = Field(default=None, max_length=80)
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("El nombre es obligatorio")
+        return value
 
 
 # ---------- Pedidos (RF02, RF03) ----------
@@ -36,15 +45,22 @@ class OrderItem(BaseModel):
     quantity: int = Field(gt=0)
 
 
+class OrderItemResponse(OrderItem):
+    product_name: Optional[str] = None
+    unit_price: Optional[float] = None
+
+
 class OrderCreate(BaseModel):
-    customer_phone: str
-    delivery_address: str
+    customer_phone: str = Field(min_length=1, max_length=80)
+    delivery_address: str = Field(min_length=1, max_length=500)
     items: list[OrderItem]
     notes: Optional[str] = None
     restaurant_id: int
+    tracking_token: Optional[str] = Field(default=None, pattern=r"^[A-Za-z0-9_-]{43,128}$")
 
 
 class Order(OrderCreate):
+    items: list[OrderItemResponse]
     id: int
     status: OrderStatus = OrderStatus.received
     created_at: datetime = Field(default_factory=datetime.utcnow)

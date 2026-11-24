@@ -29,6 +29,7 @@ class ProductDB(Base):
     price = Column(Float, nullable=False)
     available = Column(Boolean, default=True)
     image_url = Column(String, nullable=True)
+    category = Column(String, nullable=True)
     restaurant_id = Column(Integer, ForeignKey("restaurants.id"), nullable=True, index=True)
 
 
@@ -60,6 +61,8 @@ class OrderItemDB(Base):
     order_id = Column(Integer, ForeignKey("orders.id"))
     product_id = Column(Integer, ForeignKey("products.id"))
     quantity = Column(Integer, default=1)
+    product_name = Column(String, nullable=True)
+    unit_price = Column(Float, nullable=True)
     restaurant_id = Column(Integer, ForeignKey("restaurants.id"), nullable=True, index=True)
 
     order = relationship("OrderDB", back_populates="items")

@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session, load_only
 from app.models import db_models
 from app.models.database import get_db
 from app.services.public_chat_service import detect_intent, normalize, respond
+from app.services.order_service import advance_order, find_order
 
 router = APIRouter(prefix="/public/chat", tags=["public-chat"])
 
@@ -96,12 +97,9 @@ def process_chat(payload: ChatRequest, db: Session) -> ChatResponse:
 
     order_context = None
     if payload.tracking_token:
-        order = db.query(db_models.OrderDB).options(load_only(
-            db_models.OrderDB.status, db_models.OrderDB.payment_status, db_models.OrderDB.total,
-        )).filter_by(
-            tracking_token=payload.tracking_token, restaurant_id=restaurant.id
-        ).first()
+        order = find_order(db, payload.tracking_token, restaurant.id)
         if order:
+            advance_order(db, order)
             order_context = {
                 "status": order.status, "payment_status": order.payment_status, "total": order.total,
             }

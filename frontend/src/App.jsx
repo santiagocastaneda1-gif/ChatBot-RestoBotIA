@@ -26,12 +26,12 @@ export default function App() {
   const [session, setSession] = useState(getSession());
   const [tab, setTab] = useState("dashboard");
   const [showOptions, setShowOptions] = useState(false);
+  const path = window.location.pathname;
 
+  if (path.startsWith("/explorar") || path.startsWith("/pedido")) {
+    return <PublicExperiencePage />;
+  }
   if (!session) {
-    const path = window.location.pathname;
-    if (path.startsWith("/explorar") || path.startsWith("/pedido")) {
-      return <PublicExperiencePage />;
-    }
     if (path === "/login" || path === "/crear-restaurante" || path === "/planes") {
       return (
         <LandingPage
