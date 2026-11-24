@@ -3,17 +3,19 @@ import unittest
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from pathlib import Path
+from unittest.mock import patch
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import sessionmaker
 
 from app.core.config import settings
 from app.core.security import get_current_user
 from app.models import db_models
 from app.models.database import Base, get_db
-from app.routers import ai_chat, menu, orders, public_api
+from app.routers import ai_chat, auth, menu, orders, public_api
 from app.services.order_service import advance_order, token_hash
 
 
@@ -156,6 +158,59 @@ class OrderFlowTests(unittest.TestCase):
         self.assertEqual(self.client.delete(f"/menu/{product_id}").status_code, 200)
         invalid = {**self.payload, "items": [{"product_id": 2, "quantity": 1}], "tracking_token": "b" * 64}
         self.assertEqual(self.client.post("/orders", json=invalid).status_code, 400)
+
+    def test_missing_columns_break_menu_until_schema_is_upgraded(self):
+        order = self.create()
+        with self.engine.begin() as conn:
+            conn.execute(text("ALTER TABLE products DROP COLUMN category"))
+            conn.execute(text("ALTER TABLE order_items DROP COLUMN product_name"))
+            conn.execute(text("ALTER TABLE order_items DROP COLUMN unit_price"))
+
+        with self.assertRaisesRegex(OperationalError, "products.category"):
+            self.client.get("/public/restaurants/1/menu")
+        with self.assertRaisesRegex(OperationalError, "order_items.product_name"):
+            self.client.get(f"/orders/{order['id']}")
+
+        with self.engine.begin() as conn:
+            conn.execute(text("ALTER TABLE products ADD COLUMN category TEXT"))
+            conn.execute(text("ALTER TABLE order_items ADD COLUMN product_name TEXT"))
+            conn.execute(text("ALTER TABLE order_items ADD COLUMN unit_price DOUBLE PRECISION"))
+
+        self.assertEqual(self.client.get("/public/restaurants/1/menu").status_code, 200)
+        owner_order = self.client.get(f"/orders/{order['id']}")
+        self.assertEqual(owner_order.status_code, 200)
+        self.assertEqual(owner_order.json()["items"][0]["product_name"], "Plato")
+        self.assertIsNone(owner_order.json()["items"][0]["unit_price"])
+        self.assertEqual(self.client.post("/public/chat", json={
+            "restaurant_id": 1, "message": "ver menú",
+        }).status_code, 200)
+
+    def test_owner_session_profile_and_rejected_token(self):
+        auth_id = "4f4a1f24-3dcb-4092-a8db-d61c64ca1198"
+        with self.sessions() as db:
+            db.add(db_models.UserDB(
+                username="owner-test", auth_user_id=auth_id, role="admin", restaurant_id=1,
+            ))
+            db.commit()
+        app = FastAPI()
+        app.include_router(auth.router)
+        app.include_router(menu.router)
+
+        def db_override():
+            with self.sessions() as db:
+                yield db
+
+        app.dependency_overrides[get_db] = db_override
+        client = TestClient(app)
+        with patch("app.core.security.requests.get") as supabase:
+            supabase.return_value.status_code = 200
+            supabase.return_value.json.return_value = {"id": auth_id}
+            response = client.get("/auth/me", headers={"Authorization": "Bearer test-token"})
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json()["restaurant_id"], 1)
+            self.assertEqual(client.get("/menu", headers={"Authorization": "Bearer test-token"}).status_code, 200)
+            supabase.return_value.status_code = 401
+            self.assertEqual(client.get("/auth/me", headers={"Authorization": "Bearer expired"}).status_code, 401)
 
 
 if __name__ == "__main__":
