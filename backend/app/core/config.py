@@ -28,12 +28,6 @@ class Settings(BaseSettings):
     SUPABASE_PUBLISHABLE_KEY: str = ""
     SUPABASE_SERVICE_ROLE_KEY: str = ""
 
-    # --- NLP / LLM ---
-    # Motor de IA: Google Gemini mediante el SDK oficial google-genai.
-    GEMINI_API_KEY: str = ""
-    GEMINI_MODEL: str = "gemini-3.8-flash"
-    LLM_PROVIDER: str = ""
-    LLM_API_KEY: str = ""
     ORDER_AUTOMATION_SECONDS: int = 30
 
     # --- Reglas de negocio ---
@@ -41,6 +35,7 @@ class Settings(BaseSettings):
 
     class Config:
         env_file = ".env"
+        extra = "ignore"
 
 
 settings = Settings()

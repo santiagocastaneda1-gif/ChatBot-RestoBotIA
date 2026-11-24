@@ -7,9 +7,8 @@ LLM/NLP real. Esta es justo la primera "duda a validar" del Entregable 4:
 qué motor de NLP/LLM se usará y si la conversación será de texto libre o
 por menús de botones.
 
-El proveedor real se integra en ai_chat.py mediante Gemini. Esta utilidad
-mantiene compatibilidad para flujos locales y conservando la
-misma firma para no romper el router de WhatsApp.
+Esta utilidad mantiene la misma firma para no romper el router de WhatsApp.
+El chat público tiene sus propias reglas en public_chat_service.py.
 """
 from enum import Enum
 

@@ -85,39 +85,25 @@ The backend is a FastAPI service organized around domain routers and services:
 - Conversation and natural-language processing services.
 - Database models and request/response schemas.
 
-### Gemini chatbot configuration
+### Customer chatbot
 
-The FastAPI backend uses the official `google-genai` SDK. Set
-`GEMINI_API_KEY` in the backend process environment (or in `backend\.env`
-when starting the backend from that directory). Set `GEMINI_MODEL` to override
-the default `gemini-3.8-flash`. An existing environment variable takes
-precedence over the default. Configure both variables in the backend hosting
-environment as well; never put the API key in the frontend.
+The public chatbot uses deterministic Python rules and the standard-library
+`difflib` for conservative approximate product matching. It uses no external
+text-generation service or API key. Both `POST /public/chat` (JSON) and
+`POST /public/chat/stream` (one SSE text event followed by a structured
+`done` event) remain available. Responses include related products, available
+navigation actions, and a validated cart action when appropriate.
 
-The model must be available to the Google project associated with the key.
-The `gemini_configured` health field only indicates that a nonblank key is
-present; it does not verify the key or a successful Gemini request. Restart the
-backend after changing its environment. Deployment is a separate manual step.
-See the [official model documentation](https://ai.google.dev/gemini-api/docs/models/gemini-3.8-flash).
-
-The customer widget uses `POST /public/chat/stream`: SSE `chunk` events contain
-incremental text, `done` confirms that the complete response was saved, and
-`error` reports an interrupted request. The original `POST /public/chat` JSON
-endpoint remains available. A cancelled or failed stream does not save partial
-text. Streaming makes the first text visible sooner; it does not guarantee a
-shorter total generation time. The streaming request has a 60-second Gemini
-timeout and does not retry automatically.
-
-Backend `restobot.ai` logs report elapsed milliseconds for receipt, database
-queries, prompt preparation, the first chunk, Gemini completion, and stream
-completion, without message text or credentials. The browser logs the elapsed
-time to receive the completed stream. The complete current tenant menu is still
-sent to Gemini on each turn: a per-process cache cannot safely reflect edits
-made by other serverless instances or directly in Supabase. History is limited
-to the most recent 12 messages; order context requires a tracking token.
-The widget also sends the current cart's product IDs and quantities; the
-backend resolves product details and prices only against that restaurant's
-current menu, without changing the cart or order.
+The browser owns the cart; the backend resolves product IDs and prices against
+the current restaurant before returning an action. Order lookup requires the
+existing private tracking token and is restricted to that restaurant. Chat
+session IDs are bearer secrets: keep them private. Recent conversation history
+is limited to 12 messages. Previously supplied short or invalid session IDs
+are rejected; start a new conversation if one is rejected. Popular products are based only on quantities from
+recorded paid, non-cancelled orders in that restaurant; if none exist, the bot
+says popularity data is unavailable. The current schema has no product
+categories, opening hours or FAQ records, so the bot does not invent them.
+Older AI-related environment variables are no longer used.
 
 The frontend communicates with the backend through a small API client that
 centralizes authenticated requests, unauthorized-session handling, and

@@ -121,7 +121,7 @@ export const sendPublicChatMessage = async ({ restaurantId, message, sessionId }
   return data;
 };
 
-export const streamPublicChatMessage = async ({ restaurantId, message, sessionId, cart, signal, onChunk }) => {
+export const streamPublicChatMessage = async ({ restaurantId, message, sessionId, cart, trackingToken, productId, signal, onChunk }) => {
   const started = performance.now();
   const res = await fetch(`${BASE_URL}/public/chat/stream`, {
     method: "POST",
@@ -129,6 +129,8 @@ export const streamPublicChatMessage = async ({ restaurantId, message, sessionId
     body: JSON.stringify({
       restaurant_id: restaurantId, message, session_id: sessionId,
       cart: cart.map((item) => ({ product_id: item.id, quantity: item.quantity })),
+      tracking_token: trackingToken || null,
+      product_id: productId || null,
     }),
     signal,
   });

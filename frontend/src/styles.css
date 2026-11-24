@@ -882,6 +882,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .chat-message.assistant { align-self: flex-start; background: #fff; border: 1px solid #ece8e0; }
 .chat-message.user { align-self: flex-end; background: var(--accent); color: #fff; }
 .chat-error { color: var(--alert); font-size: .78rem; padding: .5rem; }
+.chat-products { display: grid; gap: .45rem; margin-top: .65rem; }
+.chat-product { display: flex; align-items: center; gap: .45rem; }
+.chat-product img { width: 36px; height: 36px; object-fit: cover; border-radius: 6px; }
+.chat-product div { flex: 1; min-width: 0; }
+.chat-product strong, .chat-product small { display: block; overflow-wrap: anywhere; }
+.chat-product button, .chat-actions button { padding: .3rem .5rem; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; cursor: pointer; }
+.chat-product button:disabled { opacity: .5; cursor: not-allowed; }
+.chat-actions { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .6rem; }
 .chat-panel form { display: grid; grid-template-columns: 1fr auto; gap: .5rem; padding: .75rem; border-top: 1px solid #ece8e0; }
 .chat-panel form input { border: 1px solid var(--line); border-radius: 8px; padding: .7rem; }
 .chat-panel form button { width: 38px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; cursor: pointer; }

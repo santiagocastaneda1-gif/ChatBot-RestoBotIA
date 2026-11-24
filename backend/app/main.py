@@ -121,7 +121,5 @@ def health_check():
     return {
         "status": "ok",
         "service": "RestoBot IA",
-        "ai_provider": "gemini",
-        "ai_model": settings.GEMINI_MODEL,
-        "gemini_configured": bool(settings.GEMINI_API_KEY.strip()),
+        "chat_engine": "rules",
     }

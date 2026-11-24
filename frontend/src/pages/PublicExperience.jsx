@@ -20,6 +20,7 @@ export default function PublicExperiencePage() {
   const [selected, setSelected] = useState(null);
   const [menu, setMenu] = useState([]);
   const [cart, setCart] = useState([]);
+  const [trackingToken, setTrackingToken] = useState("");
   const [view, setView] = useState(
     window.location.pathname.startsWith("/pedido") ? "tracking" : "restaurants"
   );
@@ -36,6 +37,7 @@ export default function PublicExperiencePage() {
   const openRestaurant = async (restaurant) => {
     setSelected(restaurant);
     setCart([]);
+    setTrackingToken("");
     setError("");
     setView("menu");
     setLoading(true);
@@ -68,6 +70,24 @@ export default function PublicExperiencePage() {
     setCart((current) =>
       current.map((item) => item.id === productId ? { ...item, quantity } : item)
     );
+  };
+
+  const applyChatCartAction = (action) => {
+    if (!action) return;
+    const { type, product, quantity } = action;
+    setCart((current) => {
+      const found = current.find((item) => item.id === product.id);
+      if (type === "remove") return current.filter((item) => item.id !== product.id);
+      if (type === "set") {
+        return current.map((item) => item.id === product.id ? { ...product, quantity } : item);
+      }
+      if (type === "add") {
+        return found
+          ? current.map((item) => item.id === product.id ? { ...product, quantity: item.quantity + quantity } : item)
+          : [...current, { ...product, quantity }];
+      }
+      return current;
+    });
   };
 
   const total = useMemo(
@@ -126,12 +146,16 @@ export default function PublicExperiencePage() {
           total={total}
           onQuantity={updateQuantity}
           onBack={() => setView("menu")}
+          onOrderCreated={(order) => setTrackingToken(order.tracking_token || "")}
         />
       )}
-      {view === "tracking" && <OrderTrackingPage />}
+      {view === "tracking" && <OrderTrackingPage onOrderLookup={setTrackingToken} />}
 
       {selected && (
-        <ChatWidget key={selected.id} restaurant={selected} cart={cart} />
+        <ChatWidget key={selected.id} restaurant={selected} cart={cart}
+          trackingToken={trackingToken} onCartAction={applyChatCartAction}
+          onMenu={() => setView("menu")} onCart={() => setView("cart")}
+          onTracking={() => setView("tracking")} />
       )}
     </main>
   );
@@ -234,7 +258,7 @@ function RestaurantMenu({ restaurant, menu, loading, cartCount, onAdd, onCart })
   );
 }
 
-function CartPage({ restaurant, cart, total, onQuantity, onBack }) {
+function CartPage({ restaurant, cart, total, onQuantity, onBack, onOrderCreated }) {
   const [form, setForm] = useState({ customer_phone: "", delivery_address: "", notes: "" });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -252,6 +276,7 @@ function CartPage({ restaurant, cart, total, onQuantity, onBack }) {
         notes: form.notes.trim() || null,
         items: cart.map((item) => ({ product_id: item.id, quantity: item.quantity })),
       });
+      onOrderCreated(order);
       setCreated(order);
     } catch (err) {
       setError(err.message);
@@ -447,7 +472,7 @@ function SimulatedPayment({ order, total, cart, restaurant }) {
   );
 }
 
-function OrderTrackingPage() {
+function OrderTrackingPage({ onOrderLookup }) {
   const [token, setToken] = useState("");
   const [order, setOrder] = useState(null);
   const [error, setError] = useState("");
@@ -477,6 +502,7 @@ function OrderTrackingPage() {
     setError("");
     try {
       const nextOrder = await trackPublicOrder(token.trim());
+      onOrderLookup(token.trim());
       setOrder(nextOrder);
       setNotifications(await getOrderNotifications(token.trim()));
     } catch (err) {
@@ -626,7 +652,7 @@ function SimulatedMap({ status }) {
   );
 }
 
-function ChatWidget({ restaurant, cart }) {
+function ChatWidget({ restaurant, cart, trackingToken, onCartAction, onMenu, onCart, onTracking }) {
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState("");
   const [sessionId, setSessionId] = useState("");
@@ -650,9 +676,8 @@ function ChatWidget({ restaurant, cart }) {
     };
   }, []);
 
-  const send = async (event) => {
-    event.preventDefault();
-    const text = message.trim();
+  const sendMessage = async (text, productId = null) => {
+    text = text.trim();
     if (!text || loading || inFlight.current) return;
     inFlight.current = true;
     controller.current = new AbortController();
@@ -666,6 +691,8 @@ function ChatWidget({ restaurant, cart }) {
         message: text,
         sessionId,
         cart,
+        trackingToken,
+        productId,
         signal: controller.current.signal,
         onChunk: (chunk) => {
           if (!mounted.current) return;
@@ -674,7 +701,15 @@ function ChatWidget({ restaurant, cart }) {
           ));
         },
       });
-      if (mounted.current) setSessionId(response.session_id);
+      if (mounted.current) {
+        setSessionId(response.session_id);
+        onCartAction(response.cart_action);
+        setMessages((current) => current.map((item, index) =>
+          index === current.length - 1
+            ? { ...item, products: response.products || [], actions: response.actions || [] }
+            : item
+        ));
+      }
     } catch (err) {
       if (mounted.current) {
         setMessages((current) => current.slice(0, -1));
@@ -701,7 +736,7 @@ function ChatWidget({ restaurant, cart }) {
               <span className="chat-avatar">✦</span>
               <div>
                 <strong>Asistente de {restaurant.name}</strong>
-                <small>Atención inteligente</small>
+                <small>Asistente del restaurante</small>
               </div>
             </div>
             <button aria-label="Cerrar chat" onClick={toggleChat}>×</button>
@@ -709,13 +744,32 @@ function ChatWidget({ restaurant, cart }) {
           <div className="chat-messages">
             {messages.filter((item) => item.content).map((item, index) => (
               <div className={`chat-message ${item.role}`} key={`${item.role}-${index}`}>
-                {item.content}
+                <span>{item.content}</span>
+                {item.products?.length > 0 && (
+                  <div className="chat-products">
+                    {item.products.map((product) => (
+                      <div className="chat-product" key={product.id}>
+                        {product.image_url && <img src={product.image_url} alt="" />}
+                        <div><strong>{product.name}</strong><small>{money(product.price)} · {product.available ? "Disponible" : "No disponible"}</small></div>
+                        {product.available && <button type="button" disabled={loading}
+                          onClick={() => sendMessage(`Agregar ${product.name}`, product.id)}>Agregar</button>}
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {item.actions?.length > 0 && (
+                  <div className="chat-actions">
+                    {item.actions.includes("menu") && <button type="button" onClick={() => { toggleChat(); onMenu(); }}>Ver menú</button>}
+                    {item.actions.includes("cart") && <button type="button" onClick={() => { toggleChat(); onCart(); }}>Ver carrito</button>}
+                    {item.actions.includes("tracking") && <button type="button" onClick={() => { toggleChat(); onTracking(); }}>Seguir pedido</button>}
+                  </div>
+                )}
               </div>
             ))}
             {loading && <div className="chat-message assistant" role="status">Escribiendo...</div>}
             {error && <div className="chat-error">{error}</div>}
           </div>
-          <form onSubmit={send}>
+          <form onSubmit={(event) => { event.preventDefault(); sendMessage(message); }}>
             <input
               value={message}
               onChange={(event) => setMessage(event.target.value)}
