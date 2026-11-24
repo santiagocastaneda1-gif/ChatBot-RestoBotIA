@@ -11,9 +11,9 @@ export default function ExperienceChooserPage() {
         <span className="brand-symbol">✦</span>
         <div className="eyebrow">{t("welcome")}</div>
         <h1>{t("choose")}</h1>
-        <p>Descubre restaurantes locales o administra el tuyo desde un solo espacio.</p>
+        <p>{t("Descubre restaurantes locales o administra el tuyo desde un solo espacio.")}</p>
       </section>
-      <section className="chooser-options" aria-label="Elegir experiencia">
+      <section className="chooser-options" aria-label={t("Elegir experiencia")}>
         <button className="experience-card customer" onClick={() => go("/explorar")}>
           <span className="experience-icon">⌕</span>
           <div>

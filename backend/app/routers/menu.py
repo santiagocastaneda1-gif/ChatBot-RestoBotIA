@@ -1,6 +1,7 @@
 """RF01: consulta y gestión del menú (para chatbot y panel admin)."""
+from datetime import datetime, timezone
+
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.security import get_current_user, require_role
@@ -13,7 +14,9 @@ router = APIRouter(prefix="/menu", tags=["menu"])
 
 @router.get("", response_model=list[Product])
 def list_products(user: db_models.UserDB = Depends(get_current_user), db: Session = Depends(get_db)):
-    return db.query(db_models.ProductDB).filter_by(restaurant_id=user.restaurant_id).all()
+    return db.query(db_models.ProductDB).filter_by(
+        restaurant_id=user.restaurant_id, deleted_at=None
+    ).all()
 
 
 @router.post("", response_model=Product, dependencies=[Depends(require_role("admin"))])
@@ -30,7 +33,7 @@ def create_product(product: Product, user: db_models.UserDB = Depends(get_curren
 @router.patch("/{product_id}", response_model=Product, dependencies=[Depends(require_role("admin"))])
 def update_product(product_id: int, product: Product, user: db_models.UserDB = Depends(get_current_user), db: Session = Depends(get_db)):
     db_product = db.query(db_models.ProductDB).filter_by(
-        id=product_id, restaurant_id=user.restaurant_id
+        id=product_id, restaurant_id=user.restaurant_id, deleted_at=None
     ).first()
     if not db_product:
         raise HTTPException(status_code=404, detail="Producto no encontrado")
@@ -48,19 +51,11 @@ def delete_product(
     db: Session = Depends(get_db),
 ):
     db_product = db.query(db_models.ProductDB).filter_by(
-        id=product_id, restaurant_id=user.restaurant_id
+        id=product_id, restaurant_id=user.restaurant_id, deleted_at=None
     ).first()
     if not db_product:
         raise HTTPException(status_code=404, detail="Producto no encontrado")
-    if db.query(db_models.OrderItemDB.id).filter_by(product_id=product_id).first():
-        raise HTTPException(
-            status_code=409,
-            detail="Este producto aparece en pedidos. Desactiva su disponibilidad para conservar el historial.",
-        )
-    db.delete(db_product)
-    try:
-        db.commit()
-    except IntegrityError:
-        db.rollback()
-        raise HTTPException(status_code=409, detail="El producto está asociado a un pedido; desactívalo en lugar de eliminarlo.")
+    db_product.deleted_at = datetime.now(timezone.utc)
+    db_product.available = False
+    db.commit()
     return {"deleted": True, "id": product_id}

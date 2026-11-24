@@ -1,3 +1,4 @@
+import { t } from "../preferences.js";
 import { useEffect, useRef, useState } from "react";
 import { archiveOrderHistory, getOrders } from "../api.js";
 
@@ -64,7 +65,7 @@ export default function OrdersPage({ userRole }) {
       setOrders((current) => current.filter((order) => !selected.includes(order.id)));
       setSelected([]);
       setConfirming(false);
-      setNotice(`Se archivaron ${result.archived} pedidos. Se conservan para estadísticas y seguimiento.`);
+      setNotice(t("Se archivaron {count} pedidos. Se conservan para estadísticas y seguimiento.").replace("{count}", result.archived));
       archiveButtonRef.current?.focus();
     } catch (err) {
       setArchiveError(err.message);
@@ -81,26 +82,26 @@ export default function OrdersPage({ userRole }) {
   return (
     <section className="orders-page">
       <div className="section-heading">
-        <div className="eyebrow">OPERACIÓN DEL RESTAURANTE</div>
-        <h2>Pedidos</h2>
-        <p>Consulta los detalles y el progreso automático de cada pedido simulado.</p>
+        <div className="eyebrow">{t("OPERACIÓN DEL RESTAURANTE")}</div>
+        <h2>{t("Pedidos")}</h2>
+        <p>{t("Consulta los detalles y el progreso automático de cada pedido simulado.")}</p>
       </div>
-      <div className="order-filters" aria-label="Filtrar pedidos">
+      <div className="order-filters" aria-label={t("Filtrar pedidos")}>
         {[["pending", "Pendientes"], ["completed", "Finalizados"], ["all", "Todos"]].map(([value, label]) => (
           <button key={value} className={filter === value ? "active" : ""}
-            aria-pressed={filter === value} onClick={() => { setFilter(value); setSelected([]); }}>{label}</button>
+            aria-pressed={filter === value} onClick={() => { setFilter(value); setSelected([]); }}>{t(label)}</button>
         ))}
       </div>
       {userRole === "admin" && filter === "completed" && (
         <div className="order-history-actions">
-          <p>Selecciona los pedidos finalizados que quieras ocultar. Sus datos y estadísticas se conservan.</p>
+          <p>{t("Selecciona los pedidos finalizados que quieras ocultar. Sus datos y estadísticas se conservan.")}</p>
           <button ref={archiveButtonRef} className="secondary-button" disabled={!selected.length || loading}
-            onClick={() => { setArchiveError(""); setConfirming(true); }}>Limpiar historial de pedidos</button>
+            onClick={() => { setArchiveError(""); setConfirming(true); }}>{t("Limpiar historial de pedidos")}</button>
         </div>
       )}
       {notice && <p className="success-notice" role="status">{notice}</p>}
-      {loading ? <div className="public-loading">Cargando pedidos...</div> : visible.length === 0 ? (
-        <div className="public-empty"><h3>No hay pedidos en esta sección</h3><p>Los nuevos pedidos aparecerán aquí.</p></div>
+      {loading ? <div className="public-loading">{t("Cargando pedidos...")}</div> : visible.length === 0 ? (
+        <div className="public-empty"><h3>{t("No hay pedidos en esta sección")}</h3><p>{t("Los nuevos pedidos aparecerán aquí.")}</p></div>
       ) : (
         <div className="orders-list">
           {visible.map((order) => (
@@ -110,16 +111,16 @@ export default function OrdersPage({ userRole }) {
                   <input type="checkbox" checked={selected.includes(order.id)}
                     onChange={(event) => setSelected((current) => event.target.checked
                       ? [...current, order.id] : current.filter((id) => id !== order.id))} />
-                  Seleccionar pedido #{order.id}
+                  {t("Seleccionar pedido")} #{order.id}
                 </label>
               )}
               <header>
-                <div><small>PEDIDO</small><h3>#{order.id}</h3></div>
-                <span className="order-status">{LABELS[order.status] || order.status}</span>
+                <div><small>{t("PEDIDO")}</small><h3>#{order.id}</h3></div>
+                <span className="order-status">{t(LABELS[order.status] || order.status)}</span>
                 <strong>${Number(order.total).toFixed(2)}</strong>
               </header>
               <p>{order.customer_phone} · {order.delivery_address}</p>
-              {order.notes && <p>Nota: {order.notes}</p>}
+              {order.notes && <p>{t("Nota")}: {order.notes}</p>}
               <ul>{order.items.map((item, index) => (
                 <li key={`${item.product_id}-${index}`}>
                   <span>{item.quantity} × {item.product_name}</span>
@@ -127,10 +128,10 @@ export default function OrdersPage({ userRole }) {
                 </li>
               ))}</ul>
               <details>
-                <summary>Historial de seguimiento</summary>
+                <summary>{t("Historial de seguimiento")}</summary>
                 {order.history.length ? <ol>{order.history.map((entry, index) => (
                   <li key={`${entry.event_type}-${index}`}>{entry.title} · {new Date(entry.created_at + (entry.created_at.endsWith("Z") || entry.created_at.includes("+") ? "" : "Z")).toLocaleString()}</li>
-                ))}</ol> : <p>Este pedido no tiene historial registrado.</p>}
+                ))}</ol> : <p>{t("Este pedido no tiene historial registrado.")}</p>}
               </details>
             </article>
           ))}
@@ -140,16 +141,16 @@ export default function OrdersPage({ userRole }) {
         <div className="modal-backdrop">
           <section className="account-modal" role="dialog" aria-modal="true"
             aria-labelledby="archive-orders-title" aria-describedby="archive-orders-description">
-            <h2 id="archive-orders-title">¿Limpiar historial de pedidos?</h2>
+            <h2 id="archive-orders-title">{t("¿Limpiar historial de pedidos?")}</h2>
             <p id="archive-orders-description">
-              Se archivarán {selected.length} pedidos seleccionados. Sus datos se conservarán para estadísticas y seguimiento; los pedidos activos no se modificarán.
+              {t("Se archivarán {count} pedidos seleccionados. Sus datos se conservarán para estadísticas y seguimiento; los pedidos activos no se modificarán.").replace("{count}", selected.length)}
             </p>
             {archiveError && <p className="public-error-inline" role="alert">{archiveError}</p>}
             <div className="order-history-dialog-actions">
               <button ref={cancelRef} className="secondary-button" disabled={archiving}
-                onClick={closeConfirmation}>Cancelar</button>
+                onClick={closeConfirmation}>{t("Cancelar")}</button>
               <button className="primary-button" disabled={archiving}
-                onClick={archiveSelected}>{archiving ? "Archivando..." : "Confirmar archivado"}</button>
+                onClick={archiveSelected}>{t(archiving ? "Archivando..." : "Confirmar archivado")}</button>
             </div>
           </section>
         </div>

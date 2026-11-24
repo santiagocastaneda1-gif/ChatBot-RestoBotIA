@@ -1,3 +1,4 @@
+import { t } from "../preferences.js";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import PreferenceControls from "./PreferenceControls.jsx";
@@ -11,19 +12,19 @@ export default function PublicHeader({ cartCount }) {
         <span><strong>RestoBot</strong> <em>AI</em></span>
       </Link>
       <button className="public-nav-toggle" type="button" aria-expanded={open}
-        aria-label={open ? "Cerrar navegación" : "Abrir navegación"}
+        aria-label={t(open ? "Cerrar navegación" : "Abrir navegación")}
         aria-controls="public-navigation" onClick={() => setOpen(!open)}>
-        {open ? "Cerrar" : "Menú"} <span aria-hidden="true">{open ? "×" : "☰"}</span>
+        {t(open ? "Cerrar" : "Menú")} <span aria-hidden="true">{open ? "×" : "☰"}</span>
       </button>
-      <nav id="public-navigation" className={open ? "is-open" : ""} aria-label="Navegación de clientes"
+      <nav id="public-navigation" className={open ? "is-open" : ""} aria-label={t("Navegación de clientes")}
         onClick={() => setOpen(false)}>
-        <Link to="/">Inicio</Link>
-        <Link to="/explorar">Restaurantes</Link>
-        <Link to="/explorar?vista=menu">Menú</Link>
-        <Link to="/explorar?vista=cart">Carrito{cartCount != null ? ` (${cartCount})` : ""}</Link>
-        <Link to="/pedido">Mis pedidos</Link>
-        <Link to="/explorar?vista=chat">Asistente</Link>
-        <Link className="public-admin-link" to="/login">Soy restaurante</Link>
+        <Link to="/">{t("Inicio")}</Link>
+        <Link to="/explorar">{t("Restaurantes")}</Link>
+        <Link to="/explorar?vista=menu">{t("Menú")}</Link>
+        <Link to="/explorar?vista=cart">{t("Carrito")}{cartCount != null ? ` (${cartCount})` : ""}</Link>
+        <Link to="/pedido">{t("Mis pedidos")}</Link>
+        <Link to="/explorar?vista=chat">{t("Asistente")}</Link>
+        <Link className="public-admin-link" to="/login">{t("Soy restaurante")}</Link>
       </nav>
       <PreferenceControls compact />
     </header>

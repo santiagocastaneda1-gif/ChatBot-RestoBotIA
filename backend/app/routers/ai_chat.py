@@ -86,7 +86,7 @@ def process_chat(payload: ChatRequest, db: Session) -> ChatResponse:
     rows = db.query(db_models.ProductDB).options(load_only(
         db_models.ProductDB.id, db_models.ProductDB.name, db_models.ProductDB.description,
         db_models.ProductDB.price, db_models.ProductDB.available, db_models.ProductDB.image_url,
-    )).filter_by(restaurant_id=restaurant.id).order_by(db_models.ProductDB.name.asc()).all()
+    )).filter_by(restaurant_id=restaurant.id, deleted_at=None).order_by(db_models.ProductDB.name.asc()).all()
     products = [
         {
             "id": product.id, "name": product.name, "description": product.description or "",

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { english } from "./english.js";
 
 export const LANGUAGE_KEY = "restobot_language";
 export const THEME_KEY = "restobot_theme";
@@ -82,7 +83,7 @@ export function getTheme() {
 
 export function t(key) {
   const language = getLanguage();
-  return translations[language][key] || key;
+  return translations[language][key] || (language === "en" ? english[key] : undefined) || key;
 }
 
 export function setLanguage(language) {

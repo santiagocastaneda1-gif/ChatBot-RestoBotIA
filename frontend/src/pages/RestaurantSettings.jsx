@@ -1,3 +1,4 @@
+import { t } from "../preferences.js";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "../supabase.js";
 import { getSession } from "../auth.js";
@@ -28,12 +29,12 @@ export default function RestaurantSettingsPage() {
     setError("");
     if (!file) return;
     if (!ALLOWED_TYPES.includes(file.type)) {
-      setError("Selecciona una imagen PNG, JPG o JPEG.");
+      setError(t("Selecciona una imagen PNG, JPG o JPEG."));
       event.target.value = "";
       return;
     }
     if (file.size > MAX_SIZE) {
-      setError("El logo no debe superar 2 MB.");
+      setError(t("El logo no debe superar 2 MB."));
       event.target.value = "";
       return;
     }
@@ -84,7 +85,7 @@ export default function RestaurantSettingsPage() {
       localStorage.setItem("restobot_session", JSON.stringify(updatedSession));
       setSaved(true);
     } catch (err) {
-      setError(err.message || "No se pudo guardar la configuración.");
+      setError(err.message || t("No se pudo guardar la configuración."));
     } finally {
       setLoading(false);
     }
@@ -93,20 +94,20 @@ export default function RestaurantSettingsPage() {
   return (
     <section className="restaurant-settings">
       <div className="section-heading">
-        <div className="eyebrow">IDENTIDAD Y VISIBILIDAD</div>
-        <h2>Mi restaurante</h2>
-        <p>Personaliza la información que ven tus clientes.</p>
+        <div className="eyebrow">{t("IDENTIDAD Y VISIBILIDAD")}</div>
+        <h2>{t("Mi restaurante")}</h2>
+        <p>{t("Personaliza la información que ven tus clientes.")}</p>
       </div>
 
       <form className="settings-layout" onSubmit={save}>
         <aside className="logo-settings-card">
-          <h3>Logo del restaurante</h3>
-          <p>PNG, JPG o JPEG. Máximo 2 MB.</p>
+          <h3>{t("Logo del restaurante")}</h3>
+          <p>{t("PNG, JPG o JPEG. Máximo 2 MB.")}</p>
           <div className="logo-preview">
             {previewUrl ? (
               <img src={previewUrl} alt={`Vista previa de ${session?.restaurantName}`} />
             ) : (
-              <span aria-label="Logo predeterminado">✦</span>
+              <span aria-label={t("Logo predeterminado")}>✦</span>
             )}
           </div>
           <input
@@ -121,30 +122,30 @@ export default function RestaurantSettingsPage() {
             className="secondary-button"
             onClick={() => fileInput.current?.click()}
           >
-            {previewUrl ? "Reemplazar logo" : "Cargar logo"}
+            {t(previewUrl ? "Reemplazar logo" : "Cargar logo")}
           </button>
         </aside>
 
         <div className="restaurant-settings-form">
           {error && <p className="public-error-inline">{error}</p>}
-          {saved && <p className="settings-success">Cambios guardados correctamente.</p>}
+          {saved && <p className="settings-success">{t("Cambios guardados correctamente.")}</p>}
           <label className="settings-field">
-            Nombre
+            {t("Nombre")}
             <input value={session?.restaurantName || ""} disabled />
           </label>
           <label className="settings-field">
-            Descripción
+            {t("Descripción")}
             <textarea
               value={description}
               onChange={(event) => setDescription(event.target.value)}
               maxLength={500}
-              placeholder="Describe tu restaurante para los clientes"
+              placeholder={t("Describe tu restaurante para los clientes")}
             />
           </label>
           <label className="visibility-toggle">
             <span>
-              <strong>Restaurante visible</strong>
-              <small>Permite que el establecimiento aparezca en el catálogo público.</small>
+              <strong>{t("Restaurante visible")}</strong>
+              <small>{t("Permite que el establecimiento aparezca en el catálogo público.")}</small>
             </span>
             <input
               type="checkbox"
@@ -153,7 +154,7 @@ export default function RestaurantSettingsPage() {
             />
           </label>
           <button type="submit" className="primary-button" disabled={loading}>
-            {loading ? "Guardando..." : "Guardar cambios"}
+            {t(loading ? "Guardando..." : "Guardar cambios")}
           </button>
         </div>
       </form>

@@ -16,8 +16,8 @@ happening at a glance, even during a busy service.
 The public entry point presents RestoBot IA as a service for restaurants,
 rather than exposing the administration panel immediately. It includes:
 
-- A product-focused hero section with calls to action for restaurant creation
-  and existing-account access.
+- A product-focused hero section with a restaurant creation action; existing
+  users can sign in through the main navigation.
 - A visual preview of the restaurant dashboard.
 - Clear explanations of order management, menu maintenance, and team
   coordination.
@@ -26,6 +26,10 @@ rather than exposing the administration panel immediately. It includes:
   Multi-sucursal.
 - Restaurant-focused branding, responsive layouts, hover states, and accessible
   focus states.
+
+The language and theme controls persist across views. English covers interface
+copy; restaurant-provided content and backend responses, including chatbot
+replies, remain in their original language.
 
 ### Restaurant onboarding
 
@@ -131,6 +135,12 @@ database used by `DATABASE_URL`, and verify its policies and that the backend
 database role can `SET LOCAL ROLE authenticated`. Without this migration,
 the owner order list cannot query the archive table. Do not deploy the code
 first or assume `SUPABASE_URL` identifies the database used by `DATABASE_URL`.
+
+Deleting a product in the owner menu removes it from the catalog and prevents
+new orders, while retaining the product record and existing order details.
+Before deploying this backend, apply
+`supabase/migrations/20261124030000_soft_delete_products.sql` to the confirmed
+`DATABASE_URL` database; otherwise queries that load products will fail.
 Do not share tokens or use a shared device. Existing tokens remain usable; new
 orders store a SHA-256 digest instead of the token itself. The browser generates
 the token with Web Crypto before submission, so a retry uses the same token and

@@ -30,6 +30,7 @@ class ProductDB(Base):
     available = Column(Boolean, default=True)
     image_url = Column(String, nullable=True)
     category = Column(String, nullable=True)
+    deleted_at = Column(DateTime(timezone=True), nullable=True)
     restaurant_id = Column(Integer, ForeignKey("restaurants.id"), nullable=True, index=True)
 
 

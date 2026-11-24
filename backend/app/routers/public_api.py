@@ -54,7 +54,7 @@ def list_restaurant_menu(restaurant_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Restaurante no disponible")
 
     products = db.query(db_models.ProductDB).filter_by(
-        restaurant_id=restaurant_id, available=True
+        restaurant_id=restaurant_id, available=True, deleted_at=None
     ).order_by(db_models.ProductDB.name.asc()).all()
     return [
         PublicProduct(

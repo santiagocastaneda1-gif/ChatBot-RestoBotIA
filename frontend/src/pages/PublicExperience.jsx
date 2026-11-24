@@ -11,7 +11,7 @@ import {
   getOrderNotifications,
 } from "../api.js";
 import PublicHeader from "../components/PublicHeader.jsx";
-import { usePreferences } from "../preferences.js";
+import { t, usePreferences } from "../preferences.js";
 import { getPublicView, publicViewPath } from "../publicNavigation.js";
 
 const money = (value) => `$${Number(value || 0).toFixed(2)}`;
@@ -252,18 +252,18 @@ function RestaurantDirectory({ restaurants, loading, hasError, prompt, onSelect 
   return (
     <section className="public-directory">
       <div className="public-hero">
-        <div className="eyebrow">RESTAURANTES CERCA DE TI</div>
-        <h1>Encuentra tu próximo <span>plato favorito.</span></h1>
-        <p>Explora menús reales y realiza tu pedido sin salir de la plataforma.</p>
-        {prompt && <p role="status">Selecciona un restaurante para continuar.</p>}
+        <div className="eyebrow">{t("RESTAURANTES CERCA DE TI")}</div>
+        <h1>{t("Encuentra tu próximo")} <span>{t("plato favorito.")}</span></h1>
+        <p>{t("Explora menús reales y realiza tu pedido sin salir de la plataforma.")}</p>
+        {prompt && <p role="status">{t("Selecciona un restaurante para continuar.")}</p>}
       </div>
       {loading ? (
-        <div className="public-loading">Cargando restaurantes...</div>
+        <div className="public-loading">{t("Cargando restaurantes...")}</div>
       ) : hasError ? null : restaurants.length === 0 ? (
         <div className="public-empty">
           <span>⌕</span>
-          <h2>No hay restaurantes disponibles</h2>
-          <p>Vuelve pronto para descubrir nuevos espacios.</p>
+          <h2>{t("No hay restaurantes disponibles")}</h2>
+          <p>{t("Vuelve pronto para descubrir nuevos espacios.")}</p>
         </div>
       ) : (
         <div className="restaurant-grid">
@@ -271,17 +271,17 @@ function RestaurantDirectory({ restaurants, loading, hasError, prompt, onSelect 
             <article className="restaurant-card" key={restaurant.id}>
               <div className="restaurant-card-cover">
                 {restaurant.logo_url ? (
-                  <img src={restaurant.logo_url} alt={`Logo de ${restaurant.name}`} />
+                  <img src={restaurant.logo_url} alt={t("Logo de {name}").replace("{name}", restaurant.name)} />
                 ) : (
-                  <span aria-label="Logo predeterminado">✦</span>
+                  <span aria-label={t("Logo predeterminado")}>✦</span>
                 )}
               </div>
               <div className="restaurant-card-body">
                 <h2>{restaurant.name}</h2>
                 <small>{restaurant.business_type}</small>
-                <p>{restaurant.description || "Consulta el menú y realiza tu pedido."}</p>
+                <p>{restaurant.description || t("Consulta el menú y realiza tu pedido.")}</p>
                 <button className="restaurant-card-link" type="button" onClick={() => onSelect(restaurant)}>
-                  Ver menú <span aria-hidden="true">→</span>
+                  {t("Ver menú")} <span aria-hidden="true">→</span>
                 </button>
               </div>
             </article>
@@ -299,37 +299,37 @@ function RestaurantMenu({ restaurant, menu, loading, hasError, cartCount, onAdd,
   return (
     <section className="public-menu">
       <button className="public-back" onClick={onBack}>
-        ← Todos los restaurantes
+        {t("← Todos los restaurantes")}
       </button>
       <div className="public-menu-heading">
         <div className="public-menu-brand">
           {restaurant.logo_url ? (
-            <img className="restaurant-menu-logo" src={restaurant.logo_url} alt={`Logo de ${restaurant.name}`} />
+            <img className="restaurant-menu-logo" src={restaurant.logo_url} alt={t("Logo de {name}").replace("{name}", restaurant.name)} />
           ) : (
             <div className="restaurant-menu-logo default">✦</div>
           )}
           <div className="public-menu-intro">
             <h1>{restaurant.name}</h1>
             <small>{restaurant.business_type}</small>
-            <p>{restaurant.description || "Menu disponible para pedidos."}</p>
+            <p>{restaurant.description || t("Menu disponible para pedidos.")}</p>
           </div>
         </div>
         {cartCount > 0 && (
           <button className="primary-button" onClick={onCart}>
-            Ver carrito · {cartCount}
+            {t("Ver carrito")} · {cartCount}
           </button>
         )}
       </div>
       {loading ? (
-        <div className="public-loading">Cargando menú...</div>
+        <div className="public-loading">{t("Cargando menú...")}</div>
       ) : hasError ? null : menu.length === 0 ? (
         <div className="public-empty">
-          <h2>El menú aún no tiene productos disponibles</h2>
+          <h2>{t("El menú aún no tiene productos disponibles")}</h2>
         </div>
       ) : (
         <>
-        {categories.length > 0 && <div className="category-filters" aria-label="Categorías">
-          <button className={!category ? "active" : ""} aria-pressed={!category} onClick={() => setCategory("")}>Todos</button>
+        {categories.length > 0 && <div className="category-filters" aria-label={t("Categorías")}>
+          <button className={!category ? "active" : ""} aria-pressed={!category} onClick={() => setCategory("")}>{t("Todos")}</button>
           {categories.map((name) => <button key={name} className={category === name ? "active" : ""}
             aria-pressed={category === name}
             onClick={() => setCategory(name)}>{name}</button>)}
@@ -347,12 +347,12 @@ function RestaurantMenu({ restaurant, menu, loading, hasError, cartCount, onAdd,
               <div className="product-card-body">
                 <h2>{product.name}</h2>
                 {product.category && <small className="product-category">{product.category}</small>}
-                <p>{product.description || "Disponible para pedir."}</p>
+                <p>{product.description || t("Disponible para pedir.")}</p>
               </div>
               <footer>
                 <strong>{money(product.price)}</strong>
-                <button type="button" aria-label={`Agregar ${product.name} al carrito`}
-                  onClick={() => onAdd(product)}>Agregar <span aria-hidden="true">+</span></button>
+                <button type="button" aria-label={t("Agregar {name} al carrito").replace("{name}", product.name)}
+                  onClick={() => onAdd(product)}>{t("Agregar")} <span aria-hidden="true">+</span></button>
               </footer>
             </article>
           ))}
@@ -376,7 +376,7 @@ function CartPage({ restaurant, cart, total, onQuantity, onBack, onOrderCreated,
     try {
       const key = `restobot_pending_${restaurant.id}`;
       if (cart.some((item) => item.unavailable)) {
-        throw new Error("Retira los productos que ya no están disponibles antes de continuar.");
+        throw new Error(t("Retira los productos que ya no están disponibles antes de continuar."));
       }
       const token = localStorage.getItem(key) || newToken();
       localStorage.setItem(key, token);
@@ -413,8 +413,8 @@ function CartPage({ restaurant, cart, total, onQuantity, onBack, onOrderCreated,
   if (cart.length === 0) {
     return (
       <section className="public-empty">
-        <h2>Tu carrito está vacío</h2>
-        <button className="primary-button" onClick={onBack}>Volver al menú</button>
+        <h2>{t("Tu carrito está vacío")}</h2>
+        <button className="primary-button" onClick={onBack}>{t("Volver al menú")}</button>
       </section>
     );
   }
@@ -422,15 +422,15 @@ function CartPage({ restaurant, cart, total, onQuantity, onBack, onOrderCreated,
   return (
     <section className="cart-layout">
       <div className="cart-items">
-        <button className="public-back" onClick={onBack}>← Volver al menú</button>
-        <h1>Tu pedido</h1>
-        <p className="cart-restaurant">De {restaurant.name}</p>
+        <button className="public-back" onClick={onBack}>{t("← Volver al menú")}</button>
+        <h1>{t("Tu pedido")}</h1>
+        <p className="cart-restaurant">{t("De")} {restaurant.name}</p>
         {cart.map((item) => (
           <article className="cart-item" key={item.id}>
             <div>
               <h2>{item.name}</h2>
-              <span>{money(item.price)} c/u</span>
-              {item.unavailable && <p className="public-error-inline">Ya no está disponible. Retíralo del carrito.</p>}
+              <span>{money(item.price)} {t("c/u")}</span>
+              {item.unavailable && <p className="public-error-inline">{t("Ya no está disponible. Retíralo del carrito.")}</p>}
             </div>
             <div className="quantity-control">
               <button type="button" onClick={() => onQuantity(item.id, item.quantity - 1)}>−</button>
@@ -442,10 +442,10 @@ function CartPage({ restaurant, cart, total, onQuantity, onBack, onOrderCreated,
         ))}
       </div>
       <form className="checkout-card" onSubmit={submit}>
-        <h2>Datos de entrega</h2>
+        <h2>{t("Datos de entrega")}</h2>
         {error && <p className="public-error-inline">{error}</p>}
         <label>
-          Teléfono
+          {t("Teléfono")}
           <input
             type="tel"
             value={form.customer_phone}
@@ -455,20 +455,20 @@ function CartPage({ restaurant, cart, total, onQuantity, onBack, onOrderCreated,
           />
         </label>
         <label>
-          Dirección
+          {t("Dirección")}
           <input
             value={form.delivery_address}
             onChange={(event) => setForm({ ...form, delivery_address: event.target.value })}
-            placeholder="Dirección de entrega"
+            placeholder={t("Dirección de entrega")}
             required
           />
         </label>
         <label>
-          Notas
+          {t("Notas")}
           <textarea
             value={form.notes}
             onChange={(event) => setForm({ ...form, notes: event.target.value })}
-            placeholder="Instrucciones opcionales"
+            placeholder={t("Instrucciones opcionales")}
           />
         </label>
         <div className="cart-total">
@@ -476,7 +476,7 @@ function CartPage({ restaurant, cart, total, onQuantity, onBack, onOrderCreated,
           <strong>{money(total)}</strong>
         </div>
         <button className="primary-button" disabled={loading}>
-          {loading ? "Creando pedido..." : "Confirmar pedido"}
+          {t(loading ? "Creando pedido..." : "Confirmar pedido")}
         </button>
       </form>
     </section>
@@ -510,12 +510,12 @@ function SimulatedPayment({ order, total, cart, restaurant, onApproved, onComple
     return (
       <section className="order-result payment-result">
         <span className="success-mark">✓</span>
-        <div className="eyebrow">PAGO APROBADO · DEMOSTRACIÓN</div>
-        <h1>¡Pago simulado aprobado!</h1>
-        <p>El pedido fue confirmado y comenzará su recorrido automático.</p>
-        <p>Tu identificador de seguimiento se guardó en este navegador.</p>
+        <div className="eyebrow">{t("PAGO APROBADO · DEMOSTRACIÓN")}</div>
+        <h1>{t("¡Pago simulado aprobado!")}</h1>
+        <p>{t("El pedido fue confirmado y comenzará su recorrido automático.")}</p>
+        <p>{t("Tu identificador de seguimiento se guardó en este navegador.")}</p>
         <button className="primary-button" onClick={onComplete}>
-          Consultar seguimiento
+          {t("Consultar seguimiento")}
         </button>
       </section>
     );
@@ -524,10 +524,10 @@ function SimulatedPayment({ order, total, cart, restaurant, onApproved, onComple
   if (result && result.error) {
     return (
       <section className="order-result payment-result">
-        <div className="eyebrow">RESULTADO DEL PAGO</div>
-        <h1>No se pudo completar</h1>
+        <div className="eyebrow">{t("RESULTADO DEL PAGO")}</div>
+        <h1>{t("No se pudo completar")}</h1>
         <p className="public-error-inline">{result.error}</p>
-        <button className="primary-button" onClick={() => setResult(null)}>Intentar nuevamente</button>
+        <button className="primary-button" onClick={() => setResult(null)}>{t("Intentar nuevamente")}</button>
       </section>
     );
   }
@@ -536,11 +536,11 @@ function SimulatedPayment({ order, total, cart, restaurant, onApproved, onComple
     return (
       <section className="order-result payment-result">
         <span className="payment-rejected">×</span>
-        <div className="eyebrow">PAGO RECHAZADO · DEMOSTRACIÓN</div>
-        <h1>El pago fue rechazado</h1>
-        <p>Ninguna cuenta financiera fue utilizada ni se almacenaron datos bancarios.</p>
+        <div className="eyebrow">{t("PAGO RECHAZADO · DEMOSTRACIÓN")}</div>
+        <h1>{t("El pago fue rechazado")}</h1>
+        <p>{t("Ninguna cuenta financiera fue utilizada ni se almacenaron datos bancarios.")}</p>
         <button className="primary-button" onClick={() => setResult(null)}>
-          Intentar nuevamente
+          {t("Intentar nuevamente")}
         </button>
       </section>
     );
@@ -549,9 +549,9 @@ function SimulatedPayment({ order, total, cart, restaurant, onApproved, onComple
   return (
     <section className="payment-layout">
       <div className="payment-card">
-        <div className="eyebrow">PASARELA DE DEMOSTRACIÓN</div>
-        <h1>Completa el pago simulado</h1>
-        <p>Esta experiencia no procesa dinero real ni solicita datos financieros.</p>
+        <div className="eyebrow">{t("PASARELA DE DEMOSTRACIÓN")}</div>
+        <h1>{t("Completa el pago simulado")}</h1>
+        <p>{t("Esta experiencia no procesa dinero real ni solicita datos financieros.")}</p>
         <div className="payment-methods">
           {["Tarjeta demostrativa", "Billetera de prueba", "Efectivo contra entrega"].map((item) => (
             <button
@@ -560,25 +560,25 @@ function SimulatedPayment({ order, total, cart, restaurant, onApproved, onComple
               onClick={() => setMethod(item)}
               key={item}
             >
-              {item}
+              {t(item)}
             </button>
           ))}
         </div>
         <div className="payment-actions">
           <button className="primary-button" disabled={processing} onClick={() => pay(true)}>
-            {processing ? "Procesando..." : "Simular pago aprobado"}
+            {t(processing ? "Procesando..." : "Simular pago aprobado")}
           </button>
           <button className="secondary-button" disabled={processing} onClick={() => pay(false)}>
-            Simular rechazo
+            {t("Simular rechazo")}
           </button>
         </div>
       </div>
       <aside className="payment-summary">
-        <span className="eyebrow">RESUMEN</span>
+        <span className="eyebrow">{t("RESUMEN")}</span>
         <h2>{restaurant.name}</h2>
         {cart.map((item, index) => (
           <div key={`${item.product_id}-${index}`}>
-            <span>{item.quantity} × {item.product_name || "Producto"}</span>
+            <span>{item.quantity} × {item.product_name || t("Producto")}</span>
             {item.unit_price != null && <strong>{money(item.unit_price * item.quantity)}</strong>}
           </div>
         ))}
@@ -617,7 +617,7 @@ function OrderTrackingPage({ trackingToken, savedOrders, onOrderLookup, onPaymen
           setError("");
         }
       } catch (err) {
-        if (active) setError(`No se pudo actualizar el seguimiento: ${err.message}`);
+        if (active) setError(`${t("No se pudo actualizar el seguimiento:")} ${err.message}`);
       }
     };
     setToken(trackingToken);
@@ -658,37 +658,37 @@ function OrderTrackingPage({ trackingToken, savedOrders, onOrderLookup, onPaymen
   return (
     <section className="tracking-page">
       <div className="tracking-card">
-        <div className="eyebrow">SEGUIMIENTO SEGURO</div>
-        <h1>Consulta tu pedido</h1>
-        <p>Tu seguimiento se conserva en este navegador. También puedes ingresar un identificador privado.</p>
+        <div className="eyebrow">{t("SEGUIMIENTO SEGURO")}</div>
+        <h1>{t("Consulta tu pedido")}</h1>
+        <p>{t("Tu seguimiento se conserva en este navegador. También puedes ingresar un identificador privado.")}</p>
         {savedOrders.length > 0 && (
-          <label className="saved-order-select">Tus pedidos
+          <label className="saved-order-select">{t("Tus pedidos")}
             <select value={trackingToken} onChange={(event) => onOrderLookup(event.target.value)}>
-              <option value="">Selecciona un pedido</option>
-              {savedOrders.map((item) => <option value={item.token} key={item.token}>Pedido #{item.id}</option>)}
+              <option value="">{t("Selecciona un pedido")}</option>
+              {savedOrders.map((item) => <option value={item.token} key={item.token}>{t("Pedido")} #{item.id}</option>)}
             </select>
           </label>
         )}
         {trackingToken && <button className="public-back token-copy" type="button" onClick={async () => {
           try {
             await navigator.clipboard.writeText(trackingToken);
-            setConfirmationMessage("Identificador copiado. Guárdalo de forma privada.");
+            setConfirmationMessage(t("Identificador copiado. Guárdalo de forma privada."));
           } catch {
-            setError("No se pudo copiar el identificador. Comprueba los permisos del navegador.");
+            setError(t("No se pudo copiar el identificador. Comprueba los permisos del navegador."));
           }
-        }}>Copiar identificador privado</button>}
+        }}>{t("Copiar identificador privado")}</button>}
         {confirmationMessage && !order && <p className="tracking-confirmation">{confirmationMessage}</p>}
         <form onSubmit={lookup}>
           <input
             type="password"
             value={token}
             onChange={(event) => setToken(event.target.value)}
-            placeholder="Identificador del pedido"
+            placeholder={t("Identificador del pedido")}
             minLength={32}
             required
           />
           <button className="primary-button" disabled={loading}>
-            {loading ? "Consultando..." : "Consultar"}
+            {t(loading ? "Consultando..." : "Consultar")}
           </button>
         </form>
         {error && <p className="public-error-inline">{error}</p>}
@@ -697,13 +697,13 @@ function OrderTrackingPage({ trackingToken, savedOrders, onOrderLookup, onPaymen
             <div className="tracking-result-heading">
               <div>
                 <small>{order.restaurant_name}</small>
-                <h2>Pedido #{order.id}</h2>
+                <h2>{t("Pedido")} #{order.id}</h2>
               </div>
               <strong>{money(order.total)}</strong>
             </div>
               {order.payment_status !== "approved" && order.status === "pendiente" && (
                 <div className="tracking-payment">
-                  <p>Este pedido aún espera el pago simulado.</p>
+                  <p>{t("Este pedido aún espera el pago simulado.")}</p>
                   <button className="primary-button" disabled={confirming} onClick={async () => {
                     setConfirming(true);
                     try {
@@ -717,17 +717,17 @@ function OrderTrackingPage({ trackingToken, savedOrders, onOrderLookup, onPaymen
                     } finally {
                       setConfirming(false);
                     }
-                  }}>Confirmar pago simulado</button>
+                  }}>{t("Confirmar pago simulado")}</button>
                 </div>
               )}
             {order.status === "cancelado" ? (
-              <div className="tracking-cancelled">Pedido cancelado</div>
+              <div className="tracking-cancelled">{t("Pedido cancelado")}</div>
             ) : (
               <div className="tracking-steps">
                 {steps.map(([status, label], index) => (
                   <div className={index === currentIndex ? "active current" : index < currentIndex ? "active" : ""} key={status}>
                     <span>{index <= currentIndex ? "✓" : index + 1}</span>
-                    <b>{label}</b>
+                    <b>{t(label)}</b>
                   </div>
                 ))}
               </div>
@@ -750,9 +750,9 @@ function OrderTrackingPage({ trackingToken, savedOrders, onOrderLookup, onPaymen
                   try {
                     const result = await confirmDelivery(token.trim());
                     setConfirmationMessage(
-                      result.already_confirmed
+                      t(result.already_confirmed
                         ? "La recepción ya estaba confirmada."
-                        : "Recepción confirmada. ¡Gracias por tu compra!",
+                        : "Recepción confirmada. ¡Gracias por tu compra!"),
                     );
                     setOrder(await trackPublicOrder(token.trim()));
                   } catch (err) {
@@ -762,20 +762,20 @@ function OrderTrackingPage({ trackingToken, savedOrders, onOrderLookup, onPaymen
                   }
                 }}
               >
-                {confirming ? "Confirmando..." : "Confirmar que recibí mi pedido"}
+                {t(confirming ? "Confirmando..." : "Confirmar que recibí mi pedido")}
               </button>
             )}
             {order.customer_confirmed && (
-              <div className="delivery-confirmed">✓ Recepción confirmada por el cliente</div>
+              <div className="delivery-confirmed">{t("✓ Recepción confirmada por el cliente")}</div>
             )}
             {confirmationMessage && (
               <p className="tracking-confirmation">{confirmationMessage}</p>
             )}
             <SimulatedMap status={order.status} />
             <div className="order-notifications">
-              <h3>Notificaciones</h3>
+              <h3>{t("Notificaciones")}</h3>
               {notifications.length === 0 ? (
-                <p>Aún no hay novedades.</p>
+                <p>{t("Aún no hay novedades.")}</p>
               ) : notifications.map((notification) => (
                 <article key={notification.id}>
                   <strong>{notification.title}</strong>
@@ -796,27 +796,27 @@ function SimulatedMap({ status }) {
     status === "en_camino" ? 62 :
     status === "entregado" ? 100 : 8;
   return (
-    <section className="simulation-map" aria-label="Mapa simulado de seguimiento">
+    <section className="simulation-map" aria-label={t("Mapa simulado de seguimiento")}>
       <header>
         <div>
-          <span className="eyebrow">SIMULACIÓN DE RECORRIDO</span>
-          <h3>Ubicación del domicilio</h3>
+          <span className="eyebrow">{t("SIMULACIÓN DE RECORRIDO")}</span>
+          <h3>{t("Ubicación del domicilio")}</h3>
         </div>
-        <b>{status === "entregado" ? "Destino alcanzado" : "Trayecto demostrativo"}</b>
+        <b>{t(status === "entregado" ? "Destino alcanzado" : "Trayecto demostrativo")}</b>
       </header>
       <div className="map-canvas">
         <span className="map-road road-one" />
         <span className="map-road road-two" />
-        <div className="map-marker restaurant-marker">⌂<small>Restaurante</small></div>
+        <div className="map-marker restaurant-marker">⌂<small>{t("Restaurante")}</small></div>
         <div
           className={`map-marker courier-marker ${status === "en_camino" ? "moving" : ""}`}
           style={{ left: `${progress}%` }}
         >
-          ◉<small>Domiciliario</small>
+          ◉<small>{t("Domiciliario")}</small>
         </div>
-        <div className="map-marker destination-marker">⚑<small>Destino</small></div>
+        <div className="map-marker destination-marker">⚑<small>{t("Destino")}</small></div>
       </div>
-      <p>Las ubicaciones son ficticias y no representan GPS ni seguimiento real.</p>
+      <p>{t("Las ubicaciones son ficticias y no representan GPS ni seguimiento real.")}</p>
     </section>
   );
 }
@@ -830,7 +830,7 @@ function ChatWidget({ restaurant, cart, trackingToken, onCartAction, onMenu, onC
   const [messages, setMessages] = useState([
     {
       role: "assistant",
-      content: `¡Hola! Soy el asistente de ${restaurant.name}. ¿Qué te gustaría saber?`,
+      greeting: true,
     },
   ]);
   const [loading, setLoading] = useState(false);
@@ -905,7 +905,7 @@ function ChatWidget({ restaurant, cart, trackingToken, onCartAction, onMenu, onC
           localStorage.removeItem(`restobot_chat_${restaurant.id}`);
           setSessionId("");
         }
-        setError(err.name === "AbortError" ? "La respuesta fue cancelada." : err.message);
+        setError(err.name === "AbortError" ? t("La respuesta fue cancelada.") : err.message);
       }
     } finally {
       inFlight.current = false;
@@ -924,66 +924,66 @@ function ChatWidget({ restaurant, cart, trackingToken, onCartAction, onMenu, onC
       {showIntroduction && !introDismissed && !open && (
         <aside className="chat-intro" aria-labelledby="chat-intro-title">
           <button type="button" className="chat-intro-close" onClick={dismissIntro}
-            aria-label="Cerrar presentación del asistente">×</button>
-          <h2 id="chat-intro-title">¿Conoces nuestro asistente virtual?</h2>
-          <p>Soy tu asistente virtual de RestoBot IA. Puedo ayudarte a descubrir restaurantes, consultar productos, resolver dudas y obtener información sobre tus pedidos.</p>
+            aria-label={t("Cerrar presentación del asistente")}>×</button>
+          <h2 id="chat-intro-title">{t("¿Conoces nuestro asistente virtual?")}</h2>
+          <p>{t("Soy tu asistente virtual de RestoBot IA. Puedo ayudarte a descubrir restaurantes, consultar productos, resolver dudas y obtener información sobre tus pedidos.")}</p>
           <button type="button" className="chat-intro-action" onClick={() => { dismissIntro(); setOpen(true); }}>
-            Toca aquí para conversar conmigo.
+            {t("Toca aquí para conversar conmigo.")}
           </button>
         </aside>
       )}
       {open && (
-        <section className="chat-panel" aria-label={`Chat con ${restaurant.name}`}>
+        <section className="chat-panel" aria-label={t("Chat con {name}").replace("{name}", restaurant.name)}>
           <header>
             <div>
               <span className="chat-avatar">✦</span>
               <div>
-                <strong>Asistente de {restaurant.name}</strong>
-                <small>Asistente del restaurante</small>
+                <strong>{t("Asistente de {name}").replace("{name}", restaurant.name)}</strong>
+                <small>{t("Asistente del restaurante")}</small>
               </div>
             </div>
-            <button aria-label="Cerrar chat" onClick={toggleChat}>×</button>
+            <button aria-label={t("Cerrar chat")} onClick={toggleChat}>×</button>
           </header>
           <div className="chat-messages">
-            {messages.filter((item) => item.content).map((item, index) => (
+            {messages.filter((item) => item.content || item.greeting).map((item, index) => (
               <div className={`chat-message ${item.role}`} key={`${item.role}-${index}`}>
-                <span>{item.content}</span>
+                <span>{item.greeting ? t("¡Hola! Soy el asistente de {name}. ¿Qué te gustaría saber?").replace("{name}", restaurant.name) : item.content}</span>
                 {item.products?.length > 0 && (
                   <div className="chat-products">
                     {item.products.map((product) => (
                       <div className="chat-product" key={product.id}>
                         {product.image_url && <img src={product.image_url} alt="" />}
-                        <div><strong>{product.name}</strong><small>{money(product.price)} · {product.available ? "Disponible" : "No disponible"}</small></div>
+                        <div><strong>{product.name}</strong><small>{money(product.price)} · {t(product.available ? "Disponible" : "No disponible")}</small></div>
                         {product.available && <button type="button" disabled={loading}
-                          onClick={() => sendMessage(`Agregar ${product.name}`, product.id)}>Agregar</button>}
+                          onClick={() => sendMessage(`Agregar ${product.name}`, product.id)}>{t("Agregar")}</button>}
                       </div>
                     ))}
                   </div>
                 )}
                 {item.actions?.length > 0 && (
                   <div className="chat-actions">
-                    {item.actions.includes("menu") && <button type="button" onClick={onMenu}>Ver menú</button>}
-                    {item.actions.includes("cart") && <button type="button" onClick={onCart}>Ver carrito</button>}
-                    {item.actions.includes("tracking") && <button type="button" onClick={onTracking}>Seguir pedido</button>}
+                    {item.actions.includes("menu") && <button type="button" onClick={onMenu}>{t("Ver menú")}</button>}
+                    {item.actions.includes("cart") && <button type="button" onClick={onCart}>{t("Ver carrito")}</button>}
+                    {item.actions.includes("tracking") && <button type="button" onClick={onTracking}>{t("Seguir pedido")}</button>}
                   </div>
                 )}
               </div>
             ))}
-            {loading && <div className="chat-message assistant" role="status">Escribiendo...</div>}
+            {loading && <div className="chat-message assistant" role="status">{t("Escribiendo...")}</div>}
             {error && <div className="chat-error">{error}</div>}
           </div>
           <form onSubmit={(event) => { event.preventDefault(); sendMessage(message); }}>
             <input
               value={message}
               onChange={(event) => setMessage(event.target.value)}
-              placeholder="Escribe tu pregunta..."
+              placeholder={t("Escribe tu pregunta...")}
               maxLength={2000}
             />
-            <button aria-label="Enviar" disabled={loading}>→</button>
+            <button aria-label={t("Enviar")} disabled={loading}>→</button>
           </form>
         </section>
       )}
-      <button className="chat-fab" onClick={toggleChat} aria-label={open ? "Cerrar asistente" : "Abrir asistente"}>
+      <button className="chat-fab" onClick={toggleChat} aria-label={t(open ? "Cerrar asistente" : "Abrir asistente")}>
         {open ? "×" : "✦"}
       </button>
     </>

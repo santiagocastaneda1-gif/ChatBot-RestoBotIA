@@ -1,10 +1,10 @@
-import { usePreferences } from "../preferences.js";
+import { t, usePreferences } from "../preferences.js";
 
 export default function PreferenceControls({ compact = false }) {
   const { language, theme, setLanguage, setTheme } = usePreferences();
 
   return (
-    <div className={`preference-controls ${compact ? "compact" : ""}`} aria-label="Preferencias de idioma y tema">
+    <div className={`preference-controls ${compact ? "compact" : ""}`} aria-label={t("Preferencias de idioma y tema")}>
       <button
         type="button"
         className="language-button"
@@ -16,7 +16,7 @@ export default function PreferenceControls({ compact = false }) {
       <button
         type="button"
         className="theme-button"
-        aria-label={theme === "light" ? "Activar modo oscuro" : "Activar modo claro"}
+        aria-label={t(theme === "light" ? "Activar modo oscuro" : "Activar modo claro")}
         onClick={() => setTheme(theme === "light" ? "dark" : "light")}
       >
         {theme === "light" ? "☾" : "☀"}

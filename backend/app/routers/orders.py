@@ -111,7 +111,7 @@ def create_order(order: OrderCreate, db: Session = Depends(get_db)):
     products = {}
     for item in order.items:
         product = db.query(db_models.ProductDB).filter_by(
-            id=item.product_id, restaurant_id=order.restaurant_id, available=True
+            id=item.product_id, restaurant_id=order.restaurant_id, available=True, deleted_at=None
         ).first()
         if not product:
             raise HTTPException(

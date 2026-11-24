@@ -1,3 +1,4 @@
+import { t } from "../preferences.js";
 import { useEffect, useState } from "react";
 import { getHandoffQueue, resolveHandoff } from "../api.js";
 
@@ -18,15 +19,15 @@ export default function HandoffPage() {
     load();
   };
 
-  if (error) return <p className="error">Error: {error} (¿el backend está corriendo?)</p>;
+  if (error) return <p className="error">Error: {error} ({t("¿el backend está corriendo?")})</p>;
 
   return (
     <section>
       <div className="section-heading">
-        <h2>Atención humana</h2>
-        <p>Conversaciones que el bot no pudo resolver solo.</p>
+        <h2>{t("Atención humana")}</h2>
+        <p>{t("Conversaciones que el bot no pudo resolver solo.")}</p>
       </div>
-      {queue.length === 0 && <p>Nadie está esperando ayuda en este momento. ✅</p>}
+      {queue.length === 0 && <p>{t("Nadie está esperando ayuda en este momento. ✅")}</p>}
       <div className="handoff-list">
         {queue.map((c) => (
           <div key={c.phone} className="handoff-card">
@@ -34,7 +35,7 @@ export default function HandoffPage() {
               <strong>{c.phone}</strong>
               <p>{c.reason}</p>
             </div>
-            <button onClick={() => handleResolve(c.phone)}>Marcar como resuelto</button>
+            <button onClick={() => handleResolve(c.phone)}>{t("Marcar como resuelto")}</button>
           </div>
         ))}
       </div>

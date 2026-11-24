@@ -11,7 +11,7 @@ import ExperienceChooserPage from "./pages/ExperienceChooser.jsx";
 import { deleteAccount } from "./api.js";
 import RestaurantSettingsPage from "./pages/RestaurantSettings.jsx";
 import PreferenceControls from "./components/PreferenceControls.jsx";
-import { usePreferences } from "./preferences.js";
+import { t, usePreferences } from "./preferences.js";
 import PublicHeader from "./components/PublicHeader.jsx";
 
 const ALL_TABS = {
@@ -62,13 +62,13 @@ export default function App() {
   };
 
   const handleDeleteAccount = async () => {
-    if (!window.confirm("Esta acción eliminará tu cuenta, restaurante, productos, pedidos y conversaciones. No se puede deshacer. ¿Continuar?")) return;
+    if (!window.confirm(t("Esta acción eliminará tu cuenta, restaurante, productos, pedidos y conversaciones. No se puede deshacer. ¿Continuar?"))) return;
     try {
       await deleteAccount();
       clearSession();
       setSession(null);
     } catch (error) {
-      window.alert(error.message || "No se pudo eliminar la cuenta.");
+      window.alert(error.message || t("No se pudo eliminar la cuenta."));
     }
   };
 
@@ -80,28 +80,28 @@ export default function App() {
             <span className="sidebar-mark">✦</span>
             <div>
               <strong>RestoBot <em>AI</em></strong>
-              <span className="sidebar-subtitle">Centro de operaciones</span>
+              <span className="sidebar-subtitle">{t("Centro de operaciones")}</span>
             </div>
           </div>
           <button className="sidebar-toggle" type="button" aria-expanded={sidebarOpen}
             aria-controls="owner-navigation" onClick={() => setSidebarOpen((open) => !open)}>
-            {sidebarOpen ? "Cerrar" : "Menú"} <span aria-hidden="true">{sidebarOpen ? "×" : "☰"}</span>
+            {t(sidebarOpen ? "Cerrar" : "Menú")} <span aria-hidden="true">{sidebarOpen ? "×" : "☰"}</span>
           </button>
         </div>
 
         <div id="owner-navigation" className={`sidebar-menu${sidebarOpen ? " is-open" : ""}`}>
-          <nav className="sidebar-nav" aria-label="Navegación del restaurante">
-            {visibleTabs.map(([key, t]) => (
+          <nav className="sidebar-nav" aria-label={t("Navegación del restaurante")}>
+            {visibleTabs.map(([key, item]) => (
               <button
                 key={key}
                 className={active === key ? "active" : ""}
                 onClick={() => { setTab(key); setSidebarOpen(false); }}
               >
-                <span className="nav-icon">{t.icon}</span>
-                {t.label}
+                <span className="nav-icon">{item.icon}</span>
+                {t(item.label)}
               </button>
             ))}
-            <Link to="/explorar" onClick={() => setSidebarOpen(false)}>⌕ Experiencia cliente</Link>
+            <Link to="/explorar" onClick={() => setSidebarOpen(false)}>{t("⌕ Experiencia cliente")}</Link>
           </nav>
 
           <div className="sidebar-footer">
@@ -110,11 +110,11 @@ export default function App() {
               <span className={`role-badge role-${session.role}`}>{session.role}</span>
             </div>
             <button className="logout-btn" onClick={handleLogout}>
-              Cerrar sesión
+              {t("Cerrar sesión")}
             </button>
             {session.role === "admin" && (
               <button className="account-options-btn" onClick={() => setShowOptions(true)}>
-                Opciones de cuenta
+                {t("Opciones de cuenta")}
               </button>
             )}
           </div>
@@ -123,10 +123,10 @@ export default function App() {
 
       <main className="content">
         <div className="workspace-bar">
-          <div><span className="workspace-kicker">ESPACIO DEL RESTAURANTE</span><strong>{session.restaurantName || "Mi restaurante"}</strong></div>
+          <div><span className="workspace-kicker">{t("ESPACIO DEL RESTAURANTE")}</span><strong>{session.restaurantName || t("Mi restaurante")}</strong></div>
           <div className="workspace-actions">
             <PreferenceControls compact />
-            <span className="workspace-status"><i /> Servicio activo</span>
+            <span className="workspace-status"><i /> {t("Servicio activo")}</span>
           </div>
         </div>
         <Component userRole={session.role} />
@@ -134,11 +134,11 @@ export default function App() {
       {showOptions && (
         <div className="modal-backdrop" role="presentation" onClick={() => setShowOptions(false)}>
           <section className="account-modal" role="dialog" aria-modal="true" aria-labelledby="account-options-title" onClick={(event) => event.stopPropagation()}>
-            <button className="modal-close" onClick={() => setShowOptions(false)} aria-label="Cerrar opciones">×</button>
-            <span className="eyebrow">OPCIONES DE CUENTA</span>
-            <h2 id="account-options-title">Gestiona tu espacio</h2>
-            <p>Desde aquí puedes cerrar sesión o eliminar permanentemente la cuenta y los datos de tu restaurante.</p>
-            <button className="delete-account-btn" onClick={handleDeleteAccount}>Eliminar cuenta y restaurante</button>
+            <button className="modal-close" onClick={() => setShowOptions(false)} aria-label={t("Cerrar opciones")}>×</button>
+            <span className="eyebrow">{t("OPCIONES DE CUENTA")}</span>
+            <h2 id="account-options-title">{t("Gestiona tu espacio")}</h2>
+            <p>{t("Desde aquí puedes cerrar sesión o eliminar permanentemente la cuenta y los datos de tu restaurante.")}</p>
+            <button className="delete-account-btn" onClick={handleDeleteAccount}>{t("Eliminar cuenta y restaurante")}</button>
           </section>
         </div>
       )}

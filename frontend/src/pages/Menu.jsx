@@ -1,3 +1,4 @@
+import { t } from "../preferences.js";
 import { useEffect, useRef, useState } from "react";
 import { getMenu, createProduct, updateProduct, deleteProduct } from "../api.js";
 import { supabase } from "../supabase.js";
@@ -25,6 +26,7 @@ export default function MenuPage() {
   const [uploading, setUploading] = useState(false);
   const photoInput = useRef(null);
   const [editingId, setEditingId] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
 
   const loadMenu = () => {
     getMenu().then((items) => { setProducts(items); setError(null); })
@@ -43,12 +45,12 @@ export default function MenuPage() {
     const file = event.target.files?.[0];
     if (!file) return;
     if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
-      setError("Selecciona una imagen PNG, JPG o JPEG.");
+      setError(t("Selecciona una imagen PNG, JPG o JPEG."));
       event.target.value = "";
       return;
     }
     if (file.size > MAX_IMAGE_SIZE) {
-      setError("La fotografía no debe superar 3 MB.");
+      setError(t("La fotografía no debe superar 3 MB."));
       event.target.value = "";
       return;
     }
@@ -66,7 +68,7 @@ export default function MenuPage() {
       let imageUrl = null;
       if (photoFile) {
         const session = getSession();
-        if (!session?.restaurantId) throw new Error("No se pudo identificar el restaurante.");
+        if (!session?.restaurantId) throw new Error(t("No se pudo identificar el restaurante."));
         const extension = photoFile.type === "image/png" ? "png" : "jpg";
         const path = `${session.restaurantId}/products/${crypto.randomUUID()}.${extension}`;
         const { error: uploadError } = await supabase.storage
@@ -96,7 +98,7 @@ export default function MenuPage() {
         });
       }
       setNewProduct(EMPTY_PRODUCT);
-      setNotice(editingId ? "Producto actualizado." : "Producto creado.");
+      setNotice(t(editingId ? "Producto actualizado." : "Producto creado."));
       setEditingId(null);
       setPhotoFile(null);
       setPhotoPreview("");
@@ -112,9 +114,9 @@ export default function MenuPage() {
   return (
     <section className="menu-admin">
       <div className="section-heading">
-        <div className="eyebrow">CATÁLOGO DEL RESTAURANTE</div>
-        <h2>Menú</h2>
-        <p>Administra los productos que pueden pedir tus clientes.</p>
+        <div className="eyebrow">{t("CATÁLOGO DEL RESTAURANTE")}</div>
+        <h2>{t("Menú")}</h2>
+        <p>{t("Administra los productos que pueden pedir tus clientes.")}</p>
       </div>
 
       {error && <p className="public-error-inline">{error}</p>}
@@ -125,12 +127,12 @@ export default function MenuPage() {
           <button
             type="button"
             onClick={() => photoInput.current?.click()}
-            aria-label="Cargar fotografía del producto"
+            aria-label={t("Cargar fotografía del producto")}
           >
             {photoPreview ? (
-              <img src={photoPreview} alt="Vista previa del producto" />
+              <img src={photoPreview} alt={t("Vista previa del producto")} />
             ) : (
-              <span>＋<small>Fotografía</small></span>
+              <span>＋<small>{t("Fotografía")}</small></span>
             )}
           </button>
           <input
@@ -140,36 +142,36 @@ export default function MenuPage() {
             onChange={selectPhoto}
             hidden
           />
-          <small>PNG o JPG · máx. 3 MB</small>
+          <small>{t("PNG o JPG · máx. 3 MB")}</small>
         </div>
 
         <div className="menu-fields">
           <label>
-            Nombre
+            {t("Nombre")}
             <input
               value={newProduct.name}
               onChange={(event) => setNewProduct({ ...newProduct, name: event.target.value })}
-              placeholder="Nombre del producto"
+              placeholder={t("Nombre del producto")}
               required
             />
           </label>
           <label>
-            Categoría
+            {t("Categoría")}
             <input value={newProduct.category || ""} maxLength={80}
               onChange={(event) => setNewProduct({ ...newProduct, category: event.target.value })}
-              placeholder="Ej. Bebidas" />
+              placeholder={t("Ej. Bebidas")} />
           </label>
           <label>
-            Descripción
+            {t("Descripción")}
             <textarea
               value={newProduct.description}
               onChange={(event) => setNewProduct({ ...newProduct, description: event.target.value })}
-              placeholder="Ingredientes o descripción"
+              placeholder={t("Ingredientes o descripción")}
             />
           </label>
           <div className="menu-field-row">
             <label>
-              Precio
+              {t("Precio")}
               <input
                 type="number"
                 min="0"
@@ -185,11 +187,11 @@ export default function MenuPage() {
                 checked={newProduct.available}
                 onChange={(event) => setNewProduct({ ...newProduct, available: event.target.checked })}
               />
-              Disponible
+              {t("Disponible")}
             </label>
           </div>
           <button type="submit" className="primary-button" disabled={uploading}>
-            {uploading ? "Guardando..." : editingId ? "Guardar cambios" : "Agregar producto"}
+            {t(uploading ? "Guardando..." : editingId ? "Guardar cambios" : "Agregar producto")}
           </button>
           {editingId && (
             <button
@@ -202,16 +204,16 @@ export default function MenuPage() {
                 setPhotoPreview("");
               }}
             >
-              Cancelar edición
+              {t("Cancelar edición")}
             </button>
           )}
         </div>
       </form>
 
-      {loading ? <div className="public-loading">Cargando productos...</div> : products.length === 0 ? (
+      {loading ? <div className="public-loading">{t("Cargando productos...")}</div> : products.length === 0 ? (
         <div className="public-empty menu-admin-empty">
-          <h3>Aún no hay productos</h3>
-          <p>Agrega el primero para hacerlo visible en el menú público.</p>
+          <h3>{t("Aún no hay productos")}</h3>
+          <p>{t("Agrega el primero para hacerlo visible en el menú público.")}</p>
         </div>
       ) : (
         <div className="menu-admin-grid">
@@ -226,11 +228,11 @@ export default function MenuPage() {
               </div>
               <div>
                 <span className={product.available ? "available" : "unavailable"}>
-                  {product.available ? "Disponible" : "No disponible"}
+                  {t(product.available ? "Disponible" : "No disponible")}
                 </span>
                 <h3>{product.name}</h3>
                 {product.category && <small>{product.category}</small>}
-                <p>{product.description || "Sin descripción"}</p>
+                <p>{product.description || t("Sin descripción")}</p>
                 <strong>${Number(product.price).toFixed(2)}</strong>
                 <div className="menu-admin-actions">
                   <button
@@ -250,23 +252,36 @@ export default function MenuPage() {
                       setPhotoPreview(product.image_url || "");
                     }}
                   >
-                    Editar
+                    {t("Editar")}
                   </button>
                   <button
                     type="button"
                     className="danger"
+                    disabled={deletingId !== null}
                     onClick={async () => {
-                      if (!window.confirm(`¿Eliminar "${product.name}"?`)) return;
+                      if (!window.confirm(t('¿Eliminar "{name}" del menú? Los pedidos anteriores se conservarán.').replace("{name}", product.name))) return;
+                      setError(null);
+                      setNotice("");
+                      setDeletingId(product.id);
                       try {
                         await deleteProduct(product.id);
-                        setNotice("Producto eliminado.");
-                        loadMenu();
+                        setProducts((current) => current.filter((item) => item.id !== product.id));
+                        if (editingId === product.id) {
+                          setEditingId(null);
+                          setNewProduct(EMPTY_PRODUCT);
+                          setPhotoFile(null);
+                          setPhotoPreview("");
+                          if (photoInput.current) photoInput.current.value = "";
+                        }
+                        setNotice(t("Producto eliminado del menú. Sus pedidos anteriores se conservan."));
                       } catch (err) {
                         setError(err.message);
+                      } finally {
+                        setDeletingId(null);
                       }
                     }}
                   >
-                    Eliminar
+                    {t(deletingId === product.id ? "Eliminando..." : "Eliminar")}
                   </button>
                 </div>
               </div>

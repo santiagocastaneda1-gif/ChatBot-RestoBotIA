@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { login } from "../auth.js";
-import { usePreferences } from "../preferences.js";
+import { t, usePreferences } from "../preferences.js";
 
 export default function LoginPage({ onLogin, onBack }) {
   usePreferences();
@@ -27,23 +27,23 @@ export default function LoginPage({ onLogin, onBack }) {
   return (
     <div className="login-screen">
       {onBack && (
-        <button className="back-link login-back" onClick={onBack}>← Volver a RestoBot AI</button>
+        <button className="back-link login-back" onClick={onBack}>{t("← Volver a RestoBot AI")}</button>
       )}
       <div className="login-brand">
         <span className="login-brand-mark">✦</span>
         <div className="login-brand-name"><strong>RestoBot</strong> <em>IA</em></div>
-        <h1>Tu restaurante,<br /><span>siempre listo.</span></h1>
-        <p>Pedidos, menú y equipo conectados en un solo lugar. Vuelve a tomar el control de tu operación.</p>
-        <div className="login-benefits"><span>✓ Pedidos organizados</span><span>✓ Menú siempre actualizado</span><span>✓ Atención inteligente 24/7</span></div>
+        <h1>{t("Tu restaurante,")}<br /><span>{t("siempre listo.")}</span></h1>
+        <p>{t("Pedidos, menú y equipo conectados en un solo lugar. Vuelve a tomar el control de tu operación.")}</p>
+        <div className="login-benefits"><span>{t("✓ Pedidos organizados")}</span><span>{t("✓ Menú siempre actualizado")}</span><span>{t("✓ Atención inteligente 24/7")}</span></div>
       </div>
 
       <div className="login-panel">
         <form onSubmit={handleSubmit} className="login-form" autoComplete="on">
           <div className="login-form-brand"><span>✦</span><strong>RestoBot <em>IA</em></strong></div>
-          <h2>Bienvenido de vuelta</h2>
-          <p className="login-intro">Ingresa a tu espacio de restaurante.</p>
+          <h2>{t("Bienvenido de vuelta")}</h2>
+          <p className="login-intro">{t("Ingresa a tu espacio de restaurante.")}</p>
           <label>
-            Correo o usuario
+            {t("Correo o usuario")}
             <input
               type="email"
               name="email"
@@ -56,7 +56,7 @@ export default function LoginPage({ onLogin, onBack }) {
             />
           </label>
           <label>
-            Contraseña
+            {t("Contraseña")}
             <span className="password-field">
               <input
                 type={showPassword ? "text" : "password"}
@@ -70,16 +70,16 @@ export default function LoginPage({ onLogin, onBack }) {
                 type="button"
                 className="password-toggle"
                 onClick={() => setShowPassword((visible) => !visible)}
-                aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                aria-label={t(showPassword ? "Ocultar contraseña" : "Mostrar contraseña")}
                 aria-pressed={showPassword}
               >
-                {showPassword ? "Ocultar" : "Ver"}
+                {t(showPassword ? "Ocultar" : "Ver")}
               </button>
             </span>
           </label>
           {error && <p className="login-error">{error}</p>}
           <button type="submit" disabled={loading}>
-            {loading ? "Entrando..." : "Entrar"}
+            {t(loading ? "Entrando..." : "Entrar")}
           </button>
         </form>
       </div>

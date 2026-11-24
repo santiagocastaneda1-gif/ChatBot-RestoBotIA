@@ -1,3 +1,4 @@
+import json
 import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
@@ -18,6 +19,7 @@ from app.models import db_models
 from app.models.database import Base, get_db
 from app.routers import ai_chat, auth, menu, orders, public_api
 from app.services.order_service import advance_order, token_hash
+from app.services.conversation_service import handle_incoming_message
 
 
 class OrderFlowTests(unittest.TestCase):
@@ -216,7 +218,7 @@ class OrderFlowTests(unittest.TestCase):
         db.rollback.assert_called_once()
         db.commit.assert_not_called()
 
-    def test_products_validation_tenant_and_delete_guard(self):
+    def test_products_validation_and_tenant_isolation(self):
         payload = {"name": "Bebida", "price": 3, "category": "Bebidas", "available": True}
         created = self.client.post("/menu", json=payload)
         self.assertEqual(created.status_code, 200, created.text)
@@ -233,11 +235,58 @@ class OrderFlowTests(unittest.TestCase):
         self.owner.restaurant_id = 2
         self.assertEqual(self.client.patch(f"/menu/{product_id}", json=payload).status_code, 404)
         self.owner.restaurant_id = 1
-        self.create()
-        self.assertEqual(self.client.delete("/menu/1").status_code, 409)
         self.assertEqual(self.client.delete(f"/menu/{product_id}").status_code, 200)
         invalid = {**self.payload, "items": [{"product_id": 2, "quantity": 1}], "tracking_token": "b" * 64}
         self.assertEqual(self.client.post("/orders", json=invalid).status_code, 400)
+
+    def test_delete_product_keeps_orders_and_removes_it_from_catalog(self):
+        created = self.create()
+        stats_before = self.client.get("/orders/stats/summary").json()
+        self.owner.restaurant_id = 2
+        self.assertEqual(self.client.delete("/menu/1").status_code, 404)
+        self.owner.restaurant_id = 1
+        self.owner.role = "staff"
+        self.assertEqual(self.client.delete("/menu/1").status_code, 403)
+        self.owner.role = "admin"
+
+        self.assertEqual(self.client.delete("/menu/1").json(), {"deleted": True, "id": 1})
+        self.assertEqual(self.client.delete("/menu/1").status_code, 404)
+        self.assertEqual(self.client.get("/menu").json(), [])
+        self.assertEqual(self.client.get("/public/restaurants/1/menu").json(), [])
+        self.assertEqual(self.client.patch("/menu/1", json={
+            "name": "Plato", "price": 10, "available": True,
+        }).status_code, 404)
+        chat = self.client.post("/public/chat", json={"restaurant_id": 1, "message": "ver menú"}).json()
+        self.assertEqual(chat["products"], [])
+        retry = {**self.payload, "tracking_token": "b" * 64}
+        self.assertEqual(self.client.post("/orders", json=retry).status_code, 400)
+        self.assertEqual(self.client.get("/orders/stats/summary").json(), stats_before)
+        owner_order = self.client.get(f"/orders/{created['id']}").json()
+        public_order = self.client.post("/public/orders/lookup", headers={"X-Order-Token": self.token}).json()
+        for order in (owner_order, public_order):
+            self.assertEqual(order["items"][0]["product_name"], "Plato")
+            self.assertEqual(order["items"][0]["unit_price"], 10)
+        with self.sessions() as db:
+            product = db.query(db_models.ProductDB).filter_by(id=1).one()
+            self.assertIsNotNone(product.deleted_at)
+            self.assertFalse(product.available)
+            self.assertEqual(db.query(db_models.OrderItemDB).filter_by(product_id=1).count(), 1)
+
+    def test_deleted_product_in_legacy_chat_cart_cannot_be_ordered(self):
+        with self.sessions() as db:
+            db.add(db_models.ConversationStateDB(
+                phone="test-phone", state="confirming", delivery_address="test",
+                cart_json=json.dumps([{"product_id": 1, "quantity": 1}]),
+            ))
+            db.commit()
+        self.assertEqual(self.client.delete("/menu/1").status_code, 200)
+        with self.sessions() as db:
+            reply = handle_incoming_message(db, "test-phone", "confirmar")
+            self.assertIn("retirados de tu carrito", reply.text)
+            conversation = db.query(db_models.ConversationStateDB).filter_by(phone="test-phone").one()
+            self.assertEqual(conversation.state, "ordering")
+            self.assertEqual(json.loads(conversation.cart_json), [])
+            self.assertEqual(db.query(db_models.OrderDB).count(), 0)
 
     def test_missing_columns_break_menu_until_schema_is_upgraded(self):
         order = self.create()

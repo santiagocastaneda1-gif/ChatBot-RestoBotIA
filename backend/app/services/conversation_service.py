@@ -104,7 +104,9 @@ def _handle_ordering(db: Session, convo, text: str) -> BotReply:
         )
 
     product_id, quantity = int(match.group(1)), int(match.group(2))
-    product = db.query(db_models.ProductDB).filter_by(id=product_id, available=True).first()
+    product = db.query(db_models.ProductDB).filter_by(
+        id=product_id, available=True, deleted_at=None
+    ).first()
     if not product:
         return BotReply(f"El producto #{product_id} no existe o no está disponible ahora mismo.")
 
@@ -138,6 +140,17 @@ def _handle_confirming(db: Session, convo, text: str) -> BotReply:
         return BotReply("Responde 'confirmar' para crear el pedido o 'cancelar' para descartarlo.")
 
     cart = json.loads(convo.cart_json)
+    remaining = [
+        item for item in cart
+        if db.query(db_models.ProductDB.id).filter_by(
+            id=item["product_id"], deleted_at=None
+        ).first()
+    ]
+    if len(remaining) != len(cart):
+        convo.cart_json = json.dumps(remaining)
+        convo.state = ConvState.ORDERING
+        db.commit()
+        return BotReply("Algunos productos ya no están disponibles y fueron retirados de tu carrito. Revisa tu pedido antes de continuar.")
     total = 0.0
     db_order = db_models.OrderDB(
         customer_phone=convo.phone,
@@ -185,7 +198,7 @@ def _reset_conversation(convo: db_models.ConversationStateDB) -> None:
 
 
 def _render_menu(db: Session) -> str:
-    products = db.query(db_models.ProductDB).filter_by(available=True).all()
+    products = db.query(db_models.ProductDB).filter_by(available=True, deleted_at=None).all()
     if not products:
         return "Por ahora no hay productos cargados en el menú."
     lines = ["📋 Menú:"]

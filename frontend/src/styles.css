@@ -25,6 +25,7 @@
   --ink: #edf1ec;
   --ink-muted: #adb8af;
   --line: #39443d;
+  --accent: #f3a574;
   --accent-soft: #563520;
   --success: #86b394;
   --alert: #d58b94;
@@ -1383,43 +1384,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .simulation-map > p { margin: 0; padding: .75rem 1rem; color: var(--ink-muted); font-size: .72rem; }
 @keyframes courier-pulse { to { transform: scale(1.08); } }
 
-:root[data-theme="dark"] body,
-:root[data-theme="dark"] .public-experience,
-:root[data-theme="dark"] .marketing-page,
-:root[data-theme="dark"] .login-screen,
-:root[data-theme="dark"] .content,
-:root[data-theme="dark"] .onboarding-screen {
-  background: var(--bg);
-  color: var(--ink);
-}
-:root[data-theme="dark"] .restaurant-card,
-:root[data-theme="dark"] .product-card,
-:root[data-theme="dark"] .checkout-card,
-:root[data-theme="dark"] .tracking-card,
-:root[data-theme="dark"] .chat-panel,
-:root[data-theme="dark"] .logo-settings-card,
-:root[data-theme="dark"] .restaurant-settings-form,
-:root[data-theme="dark"] .login-form,
-:root[data-theme="dark"] .plan-card,
-:root[data-theme="dark"] .experience-card,
-:root[data-theme="dark"] .ticket,
-:root[data-theme="dark"] .stat-card,
-:root[data-theme="dark"] .handoff-card {
-  background: var(--surface);
-  border-color: var(--line);
-  color: var(--ink);
-}
-:root[data-theme="dark"] .chat-messages,
-:root[data-theme="dark"] .checkout-card input,
-:root[data-theme="dark"] .checkout-card textarea,
-:root[data-theme="dark"] .tracking-card input,
-:root[data-theme="dark"] .logo-preview,
-:root[data-theme="dark"] .settings-field input,
-:root[data-theme="dark"] .settings-field textarea {
-  background: var(--bg);
-  color: var(--ink);
-}
-
 @media (max-width: 900px) {
   .settings-layout { grid-template-columns: 1fr; }
   .logo-settings-card { max-width: 360px; }
@@ -1486,10 +1450,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .order-admin-card summary { cursor: pointer; color: var(--accent); font-weight: 700; font-size: .85rem; }
 .order-admin-card ol { padding-left: 1.2rem; color: var(--ink-muted); font-size: .8rem; line-height: 1.8; }
 .order-status { padding: .35rem .65rem; background: var(--accent-soft); color: var(--accent); border-radius: 999px; font-size: .75rem; font-weight: 700; }
-:root[data-theme="dark"] .public-hero { background: var(--surface); border-color: var(--line); }
-:root[data-theme="dark"] .public-menu-heading { background: var(--surface); border-color: var(--line); }
-:root[data-theme="dark"] .chat-message.assistant { background: var(--surface); color: var(--ink); border-color: var(--line); }
-
 @media (max-width: 640px) {
   .sidebar { gap: .75rem; }
   .sidebar-heading { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
@@ -1542,4 +1502,73 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @media (max-width: 400px) {
   .public-nav .brand-lockup { font-size: .95rem; }
   .public-nav-toggle { font-size: .75rem; }
+}
+
+/* Dark surfaces and controls share the same palette across customer and owner views. */
+:root[data-theme="dark"] { color-scheme: dark; }
+:root[data-theme="dark"] :is(body, .public-experience, .marketing-page, .login-screen,
+  .login-panel, .content, .onboarding-screen, .experience-chooser) {
+  background: var(--bg);
+  color: var(--ink);
+}
+:root[data-theme="dark"] .marketing-page { --cream: var(--bg); }
+:root[data-theme="dark"] :is(.login-brand, .onboarding-aside, .closing-section) {
+  background: #101713;
+  color: #edf1ec;
+}
+:root[data-theme="dark"] :is(.restaurant-card, .product-card, .checkout-card, .tracking-card,
+  .chat-panel, .logo-settings-card, .restaurant-settings-form, .login-form, .plan-card,
+  .experience-card, .ticket, .stat-card, .handoff-card, .status-breakdown li,
+  .onboarding-layout, .dashboard-preview, .floating-note, .feature-card, .steps-section,
+  .order-result, .payment-card, .payment-summary, .simulation-map, .account-modal,
+  .menu-admin-form, .menu-admin-card, .public-hero, .public-menu-heading) {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--ink);
+}
+:root[data-theme="dark"] :is(.restaurant-card-cover, .restaurant-card:nth-child(n) .restaurant-card-cover,
+  .product-card-icon, .product-card:nth-child(n) .product-card-icon, .restaurant-menu-logo.default,
+  .product-photo-upload button, .logo-preview, .chat-messages, .map-canvas, .visual-glow) {
+  background: #303a33;
+  color: var(--accent);
+  border-color: var(--line);
+}
+:root[data-theme="dark"] :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select) {
+  background: #151d18;
+  color: var(--ink);
+  border-color: var(--line);
+}
+:root[data-theme="dark"] :is(input, textarea)::placeholder { color: #aab5ac; }
+:root[data-theme="dark"] :is(.secondary-button, .menu-admin-actions button, .payment-methods button) {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--line);
+}
+:root[data-theme="dark"] :is(.primary-button, .login-form > button, .product-card footer button,
+  .chat-fab, .chat-intro-action, .chat-panel form button, .chat-avatar, .chat-message.user,
+  .brand-symbol, .sidebar-mark, .login-brand-mark, .popular-tag, .sidebar-nav button.active) {
+  background: #a83e16;
+  color: #fff;
+  border-color: #a83e16;
+}
+:root[data-theme="dark"] :is(.primary-button:hover, .product-card footer button:hover,
+  .restaurant-card-link:hover) { background: #87300e; color: #fff; }
+:root[data-theme="dark"] :is(.mini-brand, .card-heading b, .chat-panel header button,
+  .modal-close) { color: var(--ink); }
+:root[data-theme="dark"] :is(.preview-card, .metric, .preview-topbar, .workspace-bar,
+  .visibility-toggle, .chat-panel header, .chat-panel form) { border-color: var(--line); }
+:root[data-theme="dark"] :is(.public-error, .public-error-inline, .tracking-cancelled) {
+  background: #49292c;
+  border-color: #78454a;
+  color: #ffd2d4;
+}
+:root[data-theme="dark"] :is(.workspace-status, .settings-success, .delivery-confirmed) {
+  background: #283d2e;
+  border-color: #486d52;
+  color: #b6dfbe;
+}
+:root[data-theme="dark"] .chat-message.assistant {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--line);
 }
