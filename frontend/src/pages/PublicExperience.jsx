@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   createPublicOrder,
   getPublicMenu,
@@ -9,8 +10,9 @@ import {
   confirmDelivery,
   getOrderNotifications,
 } from "../api.js";
-import PreferenceControls from "../components/PreferenceControls.jsx";
+import PublicHeader from "../components/PublicHeader.jsx";
 import { usePreferences } from "../preferences.js";
+import { getPublicView, publicViewPath } from "../publicNavigation.js";
 
 const money = (value) => `$${Number(value || 0).toFixed(2)}`;
 const PUBLIC_STORAGE = "restobot_public_orders_v1";
@@ -48,18 +50,32 @@ function reconcileCart(cart, menu) {
 
 export default function PublicExperiencePage() {
   usePreferences();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [restaurants, setRestaurants] = useState([]);
   const [selected, setSelected] = useState(null);
   const [menu, setMenu] = useState([]);
   const [cart, setCart] = useState([]);
   const [savedOrders, setSavedOrders] = useState(storedOrders);
   const [trackingToken, setTrackingToken] = useState(() => storedOrders()[0]?.token || "");
-  const [view, setView] = useState(
-    window.location.pathname.startsWith("/pedido") ? "tracking" : "restaurants"
-  );
+  const { requested: requestedView, view, needsRestaurant } =
+    getPublicView(location.pathname, location.search, Boolean(selected));
+  const [chatOpen, setChatOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const selectedRef = useRef(null);
+
+  useEffect(() => {
+    setChatOpen(requestedView === "chat");
+  }, [requestedView]);
+
+  const setView = (nextView) => {
+    navigate(publicViewPath(nextView));
+  };
+  const navigateFromChat = (nextView) => {
+    setChatOpen(false);
+    setView(nextView);
+  };
 
   useEffect(() => {
     getPublicRestaurants()
@@ -103,7 +119,7 @@ export default function PublicExperiencePage() {
     setTrackingToken(savedOrders.find((item) => item.restaurantId === restaurant.id)?.token || "");
     localStorage.setItem("restobot_selected_restaurant", String(restaurant.id));
     setError("");
-    setView("menu");
+    if (requestedView !== "chat") setView("menu");
     setLoading(true);
     try {
       const products = await getPublicMenu(restaurant.id);
@@ -165,29 +181,14 @@ export default function PublicExperiencePage() {
 
   return (
     <main className="public-experience">
-      <header className="public-nav">
-        <button className="brand-lockup" onClick={() => window.location.assign("/")}>
-          <span className="brand-symbol">✦</span>
-          <span><strong>RestoBot</strong> <em>AI</em></span>
-        </button>
-        <nav aria-label="Navegación de clientes">
-          <button onClick={() => window.location.assign("/")}>Inicio</button>
-          <button onClick={() => setView("restaurants")}>Restaurantes</button>
-          {selected && <button onClick={() => setView("menu")}>Menú</button>}
-          {selected && <button onClick={() => setView("cart")}>Carrito ({cart.reduce((sum, item) => sum + item.quantity, 0)})</button>}
-          <button onClick={() => setView("tracking")}>Mis pedidos</button>
-          <button className="public-admin-link" onClick={() => window.location.assign("/login")}>
-            Soy restaurante
-          </button>
-        </nav>
-        <PreferenceControls compact />
-      </header>
+      <PublicHeader cartCount={selected ? cart.reduce((sum, item) => sum + item.quantity, 0) : null} />
       {error && <div className="public-error">{error}</div>}
       {view === "restaurants" && (
         <RestaurantDirectory
           restaurants={restaurants}
           loading={loading}
           hasError={Boolean(error) && restaurants.length === 0}
+          prompt={needsRestaurant && !selected}
           onSelect={openRestaurant}
         />
       )}
@@ -232,22 +233,27 @@ export default function PublicExperiencePage() {
       {selected && (
         <div hidden={view === "restaurants"}>
           <ChatWidget key={`chat-${selected.id}`} restaurant={selected} cart={cart}
+            open={chatOpen} setOpen={(open) => {
+              setChatOpen(open);
+              if (!open && requestedView === "chat") setView("menu");
+            }}
             trackingToken={trackingToken} onCartAction={applyChatCartAction}
-            onMenu={() => setView("menu")} onCart={() => setView("cart")}
-            onTracking={() => setView("tracking")} />
+            onMenu={() => navigateFromChat("menu")} onCart={() => navigateFromChat("cart")}
+            onTracking={() => navigateFromChat("tracking")} />
         </div>
       )}
     </main>
   );
 }
 
-function RestaurantDirectory({ restaurants, loading, hasError, onSelect }) {
+function RestaurantDirectory({ restaurants, loading, hasError, prompt, onSelect }) {
   return (
     <section className="public-directory">
       <div className="public-hero">
         <div className="eyebrow">RESTAURANTES CERCA DE TI</div>
         <h1>Encuentra tu próximo <span>plato favorito.</span></h1>
         <p>Explora menús reales y realiza tu pedido sin salir de la plataforma.</p>
+        {prompt && <p role="status">Selecciona un restaurante para continuar.</p>}
       </div>
       {loading ? (
         <div className="public-loading">Cargando restaurantes...</div>
@@ -809,8 +815,7 @@ function SimulatedMap({ status }) {
   );
 }
 
-function ChatWidget({ restaurant, cart, trackingToken, onCartAction, onMenu, onCart, onTracking }) {
-  const [open, setOpen] = useState(false);
+function ChatWidget({ restaurant, cart, trackingToken, onCartAction, onMenu, onCart, onTracking, open, setOpen }) {
   const [message, setMessage] = useState("");
   const [sessionId, setSessionId] = useState(() => localStorage.getItem(`restobot_chat_${restaurant.id}`) || "");
   const [messages, setMessages] = useState([
@@ -832,6 +837,10 @@ function ChatWidget({ restaurant, cart, trackingToken, onCartAction, onMenu, onC
       controller.current?.abort();
     };
   }, []);
+
+  useEffect(() => {
+    if (!open) controller.current?.abort();
+  }, [open]);
 
   const sendMessage = async (text, productId = null) => {
     text = text.trim();
@@ -886,7 +895,7 @@ function ChatWidget({ restaurant, cart, trackingToken, onCartAction, onMenu, onC
 
   const toggleChat = () => {
     if (open) controller.current?.abort();
-    setOpen((value) => !value);
+    setOpen(!open);
   };
 
   return (
@@ -921,9 +930,9 @@ function ChatWidget({ restaurant, cart, trackingToken, onCartAction, onMenu, onC
                 )}
                 {item.actions?.length > 0 && (
                   <div className="chat-actions">
-                    {item.actions.includes("menu") && <button type="button" onClick={() => { toggleChat(); onMenu(); }}>Ver menú</button>}
-                    {item.actions.includes("cart") && <button type="button" onClick={() => { toggleChat(); onCart(); }}>Ver carrito</button>}
-                    {item.actions.includes("tracking") && <button type="button" onClick={() => { toggleChat(); onTracking(); }}>Seguir pedido</button>}
+                    {item.actions.includes("menu") && <button type="button" onClick={onMenu}>Ver menú</button>}
+                    {item.actions.includes("cart") && <button type="button" onClick={onCart}>Ver carrito</button>}
+                    {item.actions.includes("tracking") && <button type="button" onClick={onTracking}>Seguir pedido</button>}
                   </div>
                 )}
               </div>

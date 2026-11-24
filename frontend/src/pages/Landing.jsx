@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import LoginPage from "./Login.jsx";
 import { registerRestaurant } from "../api.js";
 import { supabaseAuthError } from "../auth.js";
 import { supabase } from "../supabase.js";
-import PreferenceControls from "../components/PreferenceControls.jsx";
 import { usePreferences } from "../preferences.js";
 
 const plans = [
@@ -14,7 +14,9 @@ const plans = [
 
 export default function LandingPage({ onLogin, initialView = "landing" }) {
   usePreferences();
-  const [view, setView] = useState(initialView);
+  const navigate = useNavigate();
+  const view = initialView;
+  const setView = (nextView) => navigate(nextView === "login" ? "/login" : "/crear-restaurante");
   useEffect(() => {
     if (initialView === "landing" && window.location.pathname === "/planes") {
       window.setTimeout(() => {
@@ -22,16 +24,13 @@ export default function LandingPage({ onLogin, initialView = "landing" }) {
       }, 50);
     }
   }, [initialView]);
-  if (view === "login") return <LoginPage onLogin={onLogin} onBack={() => window.location.assign("/")} />;
-  if (view === "setup") return <Setup onBack={() => window.location.assign("/planes")} />;
+  if (view === "login") return <LoginPage onLogin={onLogin} onBack={() => navigate("/")} />;
+  if (view === "setup") return <Setup onBack={() => navigate("/planes")} />;
   return (
     <div className="marketing-page">
       <header className="marketing-nav">
-        <button className="back-home-button" onClick={() => window.location.assign("/")}>← Inicio</button>
-        <button className="brand-lockup" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}><span className="brand-symbol">✦</span><span><strong>RestoBot</strong> <em>IA</em></span></button>
         <nav><a href="#como-funciona">Cómo funciona</a><a href="#planes">Planes</a><a href="#confianza">Por qué RestoBot AI</a></nav>
         <button className="text-button" onClick={() => setView("login")}>Ya tengo una cuenta <span>→</span></button>
-        <PreferenceControls compact />
       </header>
       <main>
         <section className="hero-section">

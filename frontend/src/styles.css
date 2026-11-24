@@ -43,6 +43,7 @@ button { font-family: var(--font-body); }
 
 /* ---------- Login ---------- */
 .login-screen {
+  position: relative;
   min-height: 100vh;
   display: grid;
   grid-template-columns: 1.1fr 1fr;
@@ -128,7 +129,7 @@ button { font-family: var(--font-body); }
 .sidebar-menu { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 
 .sidebar-nav { display: flex; flex-direction: column; gap: 0.25rem; flex: 1; }
-.sidebar-nav button {
+.sidebar-nav button, .sidebar-nav a {
   display: flex;
   align-items: center;
   gap: 0.65rem;
@@ -140,8 +141,9 @@ button { font-family: var(--font-body); }
   border-radius: 8px;
   font-size: 0.9rem;
   cursor: pointer;
+  text-decoration: none;
 }
-.sidebar-nav button:hover { background: rgba(255,255,255,0.06); }
+.sidebar-nav button:hover, .sidebar-nav a:hover { background: rgba(255,255,255,0.06); }
 .sidebar-nav button.active { background: var(--accent); color: white; }
 .nav-icon { font-size: 0.9rem; width: 1.1rem; text-align: center; }
 
@@ -713,16 +715,23 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   border-bottom: 1px solid #ebe8e1;
 }
 .public-nav nav { display: flex; gap: .3rem; }
-.public-nav nav button,
+.public-nav .brand-lockup { text-decoration: none; white-space: nowrap; }
+.public-nav-toggle { display: none; }
+.public-nav nav a,
 .public-admin-link {
+  display: inline-flex;
+  align-items: center;
   border: 0;
   background: transparent;
   color: var(--ink-muted);
   padding: .65rem .8rem;
   cursor: pointer;
   border-radius: 7px;
+  text-decoration: none;
+  white-space: nowrap;
+  font-size: .85rem;
 }
-.public-nav nav button:hover, .public-admin-link:hover { color: var(--accent); background: #f5eddf; }
+.public-nav nav a:hover, .public-admin-link:hover { color: var(--accent); background: var(--accent-soft); }
 .public-admin-link { border: 1px solid var(--line); color: var(--ink); }
 .public-directory, .public-menu, .tracking-page, .cart-layout {
   max-width: 1240px;
@@ -1404,7 +1413,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .public-experience { background: var(--bg); color: var(--ink); }
 .public-nav { max-width: none; padding: 1rem max(2rem, calc((100vw - 1200px) / 2)); height: auto; min-height: 76px; gap: 1rem; background: var(--surface); border-color: var(--line); }
 .public-nav nav { flex: 1; justify-content: center; flex-wrap: wrap; }
-.public-nav nav button { font-weight: 600; }
+.public-nav nav a { font-weight: 600; }
 .public-directory, .public-menu, .tracking-page, .cart-layout { max-width: 1200px; }
 .public-hero { max-width: none; padding: clamp(2rem, 5vw, 4rem); background: #e6ede4; border: 1px solid #d5e0d4; border-radius: 20px; }
 .public-hero h1 { max-width: 800px; line-height: 1.04; letter-spacing: -.055em; }
@@ -1454,14 +1463,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .sidebar-toggle { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; padding: .6rem .8rem; border: 1px solid rgba(255,255,255,.25); border-radius: 8px; background: transparent; color: #fff; cursor: pointer; }
   .sidebar-menu { display: none; gap: .75rem; }
   .sidebar-menu.is-open { display: flex; }
-  .sidebar-nav button { min-height: 44px; padding: .6rem .75rem; font-size: .85rem; }
+  .sidebar-nav button, .sidebar-nav a { min-height: 44px; padding: .6rem .75rem; font-size: .85rem; }
   .sidebar-footer { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
   .session-info { flex: 1 1 100%; margin: 0; }
   .sidebar-footer button { width: auto; margin: 0; }
   .workspace-bar { flex-wrap: wrap; gap: .75rem; }
-  .public-nav { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: .75rem 1rem; gap: .5rem; }
-  .public-nav nav { display: flex; grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; flex-wrap: wrap; padding-bottom: .15rem; }
-  .public-nav nav button { min-height: 44px; white-space: nowrap; padding: .6rem .7rem; }
+  .public-nav { padding: .75rem 1rem; }
   .public-admin-link { white-space: nowrap; }
   .public-directory, .public-menu, .tracking-page, .cart-layout { padding: 1.25rem 1rem 6rem; }
   .public-hero { padding: 1.5rem 1.1rem; margin-bottom: 1.5rem; }
@@ -1487,9 +1494,19 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .visual-glow { max-width: 90%; }
   .chooser-copy { padding: 2rem 1.25rem; }
   .chooser-copy h1 { font-size: clamp(2.2rem, 10vw, 3rem); overflow-wrap: anywhere; }
-  .marketing-nav { display: grid; grid-template-columns: minmax(0, 1fr) auto; height: auto; gap: .5rem; padding: .75rem 1rem; }
-  .marketing-nav .brand-lockup { grid-column: 1; grid-row: 1; }
-  .marketing-nav .preference-controls { grid-column: 2; grid-row: 1; }
-  .marketing-nav .back-home-button { grid-column: 1; grid-row: 2; justify-self: start; min-height: 44px; }
-  .marketing-nav .text-button { grid-column: 2; grid-row: 2; min-height: 44px; }
+  .marketing-nav { height: auto; gap: .5rem; padding: .75rem 1rem; }
+}
+
+@media (max-width: 1000px) {
+  .public-nav { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .5rem; }
+  .public-nav-toggle { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; padding: .6rem; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .public-nav nav { display: none; grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; flex-wrap: wrap; }
+  .public-nav nav.is-open { display: flex; }
+  .public-nav nav a { min-height: 44px; }
+  .marketing-nav { flex-wrap: wrap; }
+  .marketing-nav nav { display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
+}
+@media (max-width: 400px) {
+  .public-nav .brand-lockup { font-size: .95rem; }
+  .public-nav-toggle { font-size: .75rem; }
 }

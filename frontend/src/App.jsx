@@ -1,6 +1,6 @@
 import { useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { getSession, clearSession } from "./auth.js";
-import LoginPage from "./pages/Login.jsx";
 import LandingPage from "./pages/Landing.jsx";
 import DashboardPage from "./pages/Dashboard.jsx";
 import OrdersPage from "./pages/Orders.jsx";
@@ -12,6 +12,7 @@ import { deleteAccount } from "./api.js";
 import RestaurantSettingsPage from "./pages/RestaurantSettings.jsx";
 import PreferenceControls from "./components/PreferenceControls.jsx";
 import { usePreferences } from "./preferences.js";
+import PublicHeader from "./components/PublicHeader.jsx";
 
 const ALL_TABS = {
   dashboard: { label: "Dashboard", icon: "◆", Component: DashboardPage, roles: ["admin", "staff"] },
@@ -27,7 +28,8 @@ export default function App() {
   const [tab, setTab] = useState("dashboard");
   const [showOptions, setShowOptions] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const path = window.location.pathname;
+  const { pathname: path } = useLocation();
+  const navigate = useNavigate();
 
   if (path.startsWith("/explorar") || path.startsWith("/pedido")) {
     return <PublicExperiencePage />;
@@ -35,15 +37,18 @@ export default function App() {
   if (!session) {
     if (path === "/login" || path === "/crear-restaurante" || path === "/planes") {
       return (
-        <LandingPage
+        <>
+        <PublicHeader />
+        <LandingPage key={path}
           onLogin={setSession}
           initialView={
             path === "/login" ? "login" : path === "/planes" ? "landing" : "setup"
           }
         />
+        </>
       );
     }
-    return <ExperienceChooserPage />;
+    return <><PublicHeader /><ExperienceChooserPage /></>;
   }
 
   const visibleTabs = Object.entries(ALL_TABS).filter(([, t]) => t.roles.includes(session.role));
@@ -53,8 +58,7 @@ export default function App() {
   const handleLogout = () => {
     clearSession();
     setSession(null);
-    window.location.assign("/");
-    window.history.replaceState({}, "", "/");
+    navigate("/", { replace: true });
   };
 
   const handleDeleteAccount = async () => {
@@ -97,6 +101,7 @@ export default function App() {
                 {t.label}
               </button>
             ))}
+            <Link to="/explorar" onClick={() => setSidebarOpen(false)}>⌕ Experiencia cliente</Link>
           </nav>
 
           <div className="sidebar-footer">

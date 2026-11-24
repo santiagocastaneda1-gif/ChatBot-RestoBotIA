@@ -1,15 +1,12 @@
-import PreferenceControls from "../components/PreferenceControls.jsx";
+import { useNavigate } from "react-router-dom";
 import { t, usePreferences } from "../preferences.js";
 
 export default function ExperienceChooserPage() {
   usePreferences();
-  const go = (path) => {
-    window.location.assign(path);
-  };
+  const go = useNavigate();
 
   return (
     <main className="experience-chooser">
-      <div className="global-preferences"><PreferenceControls /></div>
       <section className="chooser-copy">
         <span className="brand-symbol">✦</span>
         <div className="eyebrow">{t("welcome")}</div>

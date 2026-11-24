@@ -92,6 +92,11 @@ text-generation service or API key. Both `POST /public/chat` (JSON) and
 `done` event) remain available. Responses include related products, available
 navigation actions, and a validated cart action when appropriate.
 
+Customers can open **Asistente** from the shared navigation. If no restaurant
+is selected, the directory asks them to choose one first. `/explorar` hosts
+the directory, menu, cart, and chat views; `/pedido` opens order tracking.
+The selected restaurant and cart remain stored in the browser.
+
 The browser owns the cart; the backend resolves product IDs and prices against
 the current restaurant before returning an action. Order lookup requires the
 existing private tracking token and is restricted to that restaurant. Chat
