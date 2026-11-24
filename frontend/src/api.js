@@ -20,6 +20,13 @@ async function request(path, options = {}) {
 
 export const getOrders = () => request("/orders");
 
+export const archiveOrderHistory = (orderIds) =>
+  request("/orders/history/archive", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ order_ids: orderIds }),
+  });
+
 export const getMenu = () => request("/menu");
 
 export const getStats = () => request("/orders/stats/summary");

@@ -115,6 +115,22 @@ are restaurant staff accounts, not authenticated customer accounts. A guest's
 cart and private order tokens are saved in that browser's local storage. Tokens
 are bearer credentials: anyone with one can see that order; clearing browser
 storage or switching devices loses access unless the token was saved separately.
+
+Restaurant administrators can select delivered or cancelled orders in the
+completed-orders view and archive them from that list. Archiving does not
+delete orders, items, notifications, or tracking information, and archived
+orders continue to contribute to statistics and product recommendations.
+The backend checks the authenticated owner's restaurant and executes archive
+reads and inserts as the PostgreSQL `authenticated` role with RLS enabled;
+restaurant staff may read archives but only owners may insert them. It fails
+closed if that role or RLS is unavailable.
+
+Before deploying this backend, apply
+`supabase/migrations/20261124020000_order_history_archives.sql` to the same
+database used by `DATABASE_URL`, and verify its policies and that the backend
+database role can `SET LOCAL ROLE authenticated`. Without this migration,
+the owner order list cannot query the archive table. Do not deploy the code
+first or assume `SUPABASE_URL` identifies the database used by `DATABASE_URL`.
 Do not share tokens or use a shared device. Existing tokens remain usable; new
 orders store a SHA-256 digest instead of the token itself. The browser generates
 the token with Web Crypto before submission, so a retry uses the same token and

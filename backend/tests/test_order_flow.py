@@ -3,9 +3,10 @@ import unittest
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from pathlib import Path
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import OperationalError
@@ -135,6 +136,85 @@ class OrderFlowTests(unittest.TestCase):
             self.assertEqual(db.query(db_models.OrderDB).one().status, "entregado")
             events = db.query(db_models.OrderNotificationDB.event_type).all()
             self.assertEqual(len(events), len(set(events)))
+
+    def test_archive_only_selected_completed_orders_preserves_history_and_stats(self):
+        created = self.create()
+        with self.sessions() as db:
+            order = db.query(db_models.OrderDB).filter_by(id=created["id"]).one()
+            order.status = "entregado"
+            order.payment_status = "approved"
+            db.add_all([
+                db_models.OrderDB(id=2, restaurant_id=1, customer_phone="test", delivery_address="test",
+                                  status="cancelado", total=5),
+                db_models.OrderDB(id=3, restaurant_id=1, customer_phone="test", delivery_address="test",
+                                  status="en_preparacion", total=7),
+                db_models.OrderDB(id=4, restaurant_id=2, customer_phone="test", delivery_address="test",
+                                  status="entregado", total=9),
+            ])
+            db.commit()
+        stats_before = self.client.get("/orders/stats/summary").json()
+        headers = {"Authorization": "Bearer test-token"}
+
+        def fake_rls_write(db, user, ids):
+            self.assertEqual(user.restaurant_id, 1)
+            for order_id in ids:
+                db.add(db_models.OrderHistoryArchiveDB(order_id=order_id, restaurant_id=user.restaurant_id))
+            db.commit()
+
+        with patch("app.routers.orders.archive_as_authenticated_user", side_effect=fake_rls_write) as write:
+            for invalid in ([3], [4], [created["id"], 4], [created["id"], created["id"]]):
+                response = self.client.post("/orders/history/archive", headers=headers, json={"order_ids": invalid})
+                self.assertIn(response.status_code, (400, 409))
+            write.assert_not_called()
+            response = self.client.post("/orders/history/archive", headers=headers, json={"order_ids": [created["id"]]})
+            self.assertEqual(response.status_code, 200, response.text)
+            self.assertEqual(response.json(), {"archived": 1})
+            self.assertEqual(self.client.post("/orders/history/archive", headers=headers, json={
+                "order_ids": [created["id"]],
+            }).status_code, 409)
+
+        visible_ids = {order["id"] for order in self.client.get("/orders").json()}
+        self.assertEqual(visible_ids, {2, 3})
+        self.owner.role = "staff"
+        self.assertEqual({order["id"] for order in self.client.get("/orders").json()}, {2, 3})
+        self.owner.role = "admin"
+        self.assertEqual(self.client.get("/orders/stats/summary").json(), stats_before)
+        self.assertEqual(self.client.get(f"/orders/{created['id']}").status_code, 200)
+        self.assertEqual(self.client.post("/public/orders/lookup", headers={
+            "X-Order-Token": self.token,
+        }).status_code, 200)
+        with self.sessions() as db:
+            self.assertEqual(db.query(db_models.OrderDB).count(), 4)
+            self.assertEqual(db.query(db_models.OrderItemDB).count(), 1)
+            self.assertEqual(db.query(db_models.OrderNotificationDB).count(), 1)
+            self.assertEqual(db.query(db_models.ProductDB).count(), 2)
+
+    def test_archive_requires_owner_role(self):
+        self.create()
+        self.owner.role = "staff"
+        with patch("app.routers.orders.archive_as_authenticated_user") as write:
+            response = self.client.post("/orders/history/archive", json={"order_ids": [1]})
+            self.assertEqual(response.status_code, 403)
+            write.assert_not_called()
+
+    def test_archive_fails_closed_if_rls_or_role_is_unavailable(self):
+        user = SimpleNamespace(auth_user_id="owner-id", restaurant_id=1)
+        db = MagicMock()
+        db.execute.return_value.scalar_one.return_value = False
+        with self.assertRaises(HTTPException) as error:
+            orders.archive_as_authenticated_user(db, user, {1})
+        self.assertEqual(error.exception.status_code, 503)
+        self.assertEqual(db.execute.call_count, 2)
+        db.rollback.assert_called_once()
+        db.commit.assert_not_called()
+
+        db = MagicMock()
+        db.execute.side_effect = OperationalError("SET ROLE", {}, Exception("permission denied"))
+        with self.assertRaises(HTTPException) as error:
+            orders.archive_as_authenticated_user(db, user, {1})
+        self.assertEqual(error.exception.status_code, 503)
+        db.rollback.assert_called_once()
+        db.commit.assert_not_called()
 
     def test_products_validation_tenant_and_delete_guard(self):
         payload = {"name": "Bebida", "price": 3, "category": "Bebidas", "available": True}

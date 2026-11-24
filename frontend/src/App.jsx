@@ -129,7 +129,7 @@ export default function App() {
             <span className="workspace-status"><i /> Servicio activo</span>
           </div>
         </div>
-        <Component />
+        <Component userRole={session.role} />
       </main>
       {showOptions && (
         <div className="modal-backdrop" role="presentation" onClick={() => setShowOptions(false)}>

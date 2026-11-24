@@ -17,6 +17,7 @@ import { getPublicView, publicViewPath } from "../publicNavigation.js";
 const money = (value) => `$${Number(value || 0).toFixed(2)}`;
 const PUBLIC_STORAGE = "restobot_public_orders_v1";
 const CART_PREFIX = "restobot_cart_";
+const ASSISTANT_INTRO_KEY = "restobot_assistant_intro_seen";
 
 function storedOrders() {
   try {
@@ -233,6 +234,7 @@ export default function PublicExperiencePage() {
       {selected && (
         <div hidden={view === "restaurants"}>
           <ChatWidget key={`chat-${selected.id}`} restaurant={selected} cart={cart}
+            showIntroduction={view === "menu"}
             open={chatOpen} setOpen={(open) => {
               setChatOpen(open);
               if (!open && requestedView === "chat") setView("menu");
@@ -819,7 +821,10 @@ function SimulatedMap({ status }) {
   );
 }
 
-function ChatWidget({ restaurant, cart, trackingToken, onCartAction, onMenu, onCart, onTracking, open, setOpen }) {
+function ChatWidget({ restaurant, cart, trackingToken, onCartAction, onMenu, onCart, onTracking, open, setOpen, showIntroduction }) {
+  const [introDismissed, setIntroDismissed] = useState(
+    () => localStorage.getItem(ASSISTANT_INTRO_KEY) === "1"
+  );
   const [message, setMessage] = useState("");
   const [sessionId, setSessionId] = useState(() => localStorage.getItem(`restobot_chat_${restaurant.id}`) || "");
   const [messages, setMessages] = useState([
@@ -845,6 +850,18 @@ function ChatWidget({ restaurant, cart, trackingToken, onCartAction, onMenu, onC
   useEffect(() => {
     if (!open) controller.current?.abort();
   }, [open]);
+
+  useEffect(() => {
+    if (open) {
+      localStorage.setItem(ASSISTANT_INTRO_KEY, "1");
+      setIntroDismissed(true);
+    }
+  }, [open]);
+
+  const dismissIntro = () => {
+    localStorage.setItem(ASSISTANT_INTRO_KEY, "1");
+    setIntroDismissed(true);
+  };
 
   const sendMessage = async (text, productId = null) => {
     text = text.trim();
@@ -904,6 +921,17 @@ function ChatWidget({ restaurant, cart, trackingToken, onCartAction, onMenu, onC
 
   return (
     <>
+      {showIntroduction && !introDismissed && !open && (
+        <aside className="chat-intro" aria-labelledby="chat-intro-title">
+          <button type="button" className="chat-intro-close" onClick={dismissIntro}
+            aria-label="Cerrar presentación del asistente">×</button>
+          <h2 id="chat-intro-title">¿Conoces nuestro asistente virtual?</h2>
+          <p>Soy tu asistente virtual de RestoBot IA. Puedo ayudarte a descubrir restaurantes, consultar productos, resolver dudas y obtener información sobre tus pedidos.</p>
+          <button type="button" className="chat-intro-action" onClick={() => { dismissIntro(); setOpen(true); }}>
+            Toca aquí para conversar conmigo.
+          </button>
+        </aside>
+      )}
       {open && (
         <section className="chat-panel" aria-label={`Chat con ${restaurant.name}`}>
           <header>

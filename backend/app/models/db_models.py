@@ -68,6 +68,14 @@ class OrderItemDB(Base):
     order = relationship("OrderDB", back_populates="items")
 
 
+class OrderHistoryArchiveDB(Base):
+    __tablename__ = "order_history_archives"
+
+    order_id = Column(Integer, ForeignKey("orders.id", ondelete="CASCADE"), primary_key=True)
+    restaurant_id = Column(Integer, ForeignKey("restaurants.id"), nullable=False)
+    archived_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+
 class ConversationStateDB(Base):
     """
     Memoria de la conversación por número de teléfono. Le permite al bot
