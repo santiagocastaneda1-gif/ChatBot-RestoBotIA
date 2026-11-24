@@ -11,8 +11,11 @@ class CorsTests(unittest.TestCase):
         script = """
 from fastapi.testclient import TestClient
 from sqlalchemy import text
-from app.main import app, engine
+from app.main import app
+from app.models import db_models
+from app.models.database import Base, engine
 
+Base.metadata.create_all(bind=engine)
 with engine.begin() as conn:
     conn.execute(text("INSERT INTO restaurants (id, name, business_type, plan, is_active) VALUES (1, 'Test', 'Test', 'Test', 1)"))
     conn.execute(text("ALTER TABLE products DROP COLUMN category"))

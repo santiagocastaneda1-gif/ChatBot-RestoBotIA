@@ -163,9 +163,8 @@ Before deploying this version, apply
 using the project's normal migration procedure. It adds optional product
 categories and snapshots of product names and prices on new order items.
 Historical items do not have a recorded unit price and it is not reconstructed
-from current catalog prices. Products already referenced by orders cannot be
-deleted; mark them unavailable to preserve the history instead. No RLS policy
-is changed by this migration. Verify the live schema, existing policies and
+from current catalog prices. Product removal retains the referenced record
+as described above. No RLS policy is changed by this migration. Verify the live schema, existing policies and
 product image storage permissions in the target Supabase project before
 deployment; the backend also checks restaurant ownership.
 
@@ -182,7 +181,48 @@ deployed origin if using a different domain. Network/CORS errors and HTTP
 errors are reported separately, including the HTTP status and server detail
 when the browser receives them.
 
-For a local demonstration, start FastAPI from `backend` with
+The API does not create or alter tables at startup. PostgreSQL schema changes
+must be applied through controlled migrations before deploying code that needs
+them; `create_all()` is not a production migration mechanism. To inspect the
+database configured by `DATABASE_URL` without changing it, run
+`python check_schema.py` from `backend` using a role with schema-inspection
+permissions. It compares mapped tables and columns, types, nullability,
+server defaults, primary keys and foreign keys, and prints indexes and unique
+constraints for manual review. Type aliases and defaults can differ without
+being incompatible; RLS policies and data are not checked by this report.
+
+Before any production migration, privately confirm that Vercel's **Production**
+`DATABASE_URL` targets the intended Supabase project. For Supabase direct
+connections the project reference appears in the host; for the shared pooler
+it normally appears after `postgres.` in the username. Compare it with the
+reference in Supabase **Project Settings → General**. Do not copy or share the
+connection string. The frontend's `SUPABASE_URL` alone does not establish which
+database the backend uses.
+
+After confirming the target and backing up or verifying recovery options, apply
+the pending migration files in order using the project's migration procedure.
+The existing `20261124030000_soft_delete_products.sql` adds the nullable
+`products.deleted_at` column as `timestamptz`, without changing existing rows
+or RLS. Check migration history first to avoid applying changes twice. A SQL
+Editor execution does not automatically record the migration in the CLI
+migration history; reconcile the history using the team's normal procedure.
+Verify the column with this read-only query:
+
+```sql
+select column_name, data_type, is_nullable
+from information_schema.columns
+where table_schema = 'public' and table_name = 'products'
+  and column_name = 'deleted_at';
+```
+
+Expect `timestamp with time zone` and `YES`. Run the schema report against the
+same confirmed database, review any additional differences before preparing
+further migrations, and test the public and authenticated endpoints after
+deployment. Do not infer production success from local tests.
+
+For a local SQLite demonstration, first run `python init_local_db.py` from
+`backend`. This explicit initializer only accepts SQLite and preserves the
+previous additive upgrades for local databases. Then start FastAPI from `backend` with
 `python -m uvicorn app.main:app --reload` and Vite from `frontend` with
 `npm run dev`. Configure the backend's database and Supabase Auth as described
 in `backend/.env.example`. Set `ORDER_AUTOMATION_SECONDS=2` locally for a quick
