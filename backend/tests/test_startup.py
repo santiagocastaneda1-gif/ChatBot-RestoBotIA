@@ -104,6 +104,32 @@ with SessionLocal() as db:
             )
             self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_local_initializer_upgrades_existing_products_without_losing_data(self):
+        script = """
+from sqlalchemy import inspect, text
+from app.models.database import engine
+
+with engine.begin() as connection:
+    connection.execute(text('CREATE TABLE products (id INTEGER PRIMARY KEY, name VARCHAR NOT NULL, description VARCHAR, price FLOAT NOT NULL, available BOOLEAN)'))
+    connection.execute(text("INSERT INTO products (id, name, price, available) VALUES (1, 'Existing', 12, 1)"))
+
+from init_local_db import main
+main()
+main()
+with engine.connect() as connection:
+    columns = {column['name'] for column in inspect(connection).get_columns('products')}
+    assert {'restaurant_id', 'image_url', 'category', 'deleted_at'} <= columns
+    assert connection.execute(text('SELECT name, price, available, deleted_at FROM products WHERE id = 1')).one() == ('Existing', 12, 1, None)
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            env = os.environ.copy()
+            env["DATABASE_URL"] = f"sqlite:///{(Path(directory) / 'legacy.db').as_posix()}"
+            result = subprocess.run(
+                [sys.executable, "-c", script], env=env, capture_output=True, text=True,
+                cwd=Path(__file__).resolve().parents[1], timeout=30,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

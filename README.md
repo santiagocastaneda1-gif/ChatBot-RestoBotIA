@@ -200,7 +200,10 @@ connection string. The frontend's `SUPABASE_URL` alone does not establish which
 database the backend uses.
 
 After confirming the target and backing up or verifying recovery options, apply
-the pending migration files in order using the project's migration procedure.
+the pending migration files in order using the project's migration procedure,
+after reviewing their effects. In particular, the archive migration replaces
+named RLS policies; do not rerun it against an existing table without reviewing
+the current policies and obtaining authorization for those changes.
 The existing `20261124030000_soft_delete_products.sql` adds the nullable
 `products.deleted_at` column as `timestamptz`, without changing existing rows
 or RLS. Check migration history first to avoid applying changes twice. A SQL
