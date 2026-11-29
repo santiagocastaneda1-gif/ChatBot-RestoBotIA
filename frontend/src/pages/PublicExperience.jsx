@@ -9,6 +9,8 @@ import {
   simulatePayment,
   confirmDelivery,
   getOrderNotifications,
+  getPublicConversation,
+  sendPublicHumanMessage,
 } from "../api.js";
 import PublicHeader from "../components/PublicHeader.jsx";
 import { t, usePreferences } from "../preferences.js";
@@ -835,6 +837,7 @@ function ChatWidget({ restaurant, cart, trackingToken, onCartAction, onMenu, onC
   ]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [humanMode, setHumanMode] = useState(false);
   const inFlight = useRef(false);
   const controller = useRef(null);
   const mounted = useRef(true);
@@ -852,11 +855,28 @@ function ChatWidget({ restaurant, cart, trackingToken, onCartAction, onMenu, onC
   }, [open]);
 
   useEffect(() => {
-    if (open) {
-      localStorage.setItem(ASSISTANT_INTRO_KEY, "1");
-      setIntroDismissed(true);
-    }
-  }, [open]);
+    if (!open || !sessionId) return;
+    let active = true;
+    getPublicConversation(sessionId).then((conversation) => {
+      if (!active) return;
+      setHumanMode(Boolean(conversation.needs_human));
+      if (conversation.messages?.length) setMessages(conversation.messages);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [open, sessionId]);
+
+  useEffect(() => {
+    if (!open || !humanMode || !sessionId) return undefined;
+    let active = true;
+    const refresh = () => getPublicConversation(sessionId).then((conversation) => {
+      if (!active) return;
+      setMessages(conversation.messages || []);
+      if (!conversation.needs_human) setHumanMode(false);
+    }).catch(() => {});
+    refresh();
+    const interval = window.setInterval(refresh, 1800);
+    return () => { active = false; window.clearInterval(interval); };
+  }, [open, humanMode, sessionId]);
 
   const dismissIntro = () => {
     localStorage.setItem(ASSISTANT_INTRO_KEY, "1");
@@ -867,11 +887,24 @@ function ChatWidget({ restaurant, cart, trackingToken, onCartAction, onMenu, onC
     text = text.trim();
     if (!text || loading || inFlight.current) return;
     inFlight.current = true;
-    controller.current = new AbortController();
-    setMessages((current) => [...current, { role: "user", content: text }, { role: "assistant", content: "" }]);
     setMessage("");
     setLoading(true);
     setError("");
+    if (humanMode) {
+      try {
+        await sendPublicHumanMessage(sessionId, text);
+        const conversation = await getPublicConversation(sessionId);
+        if (mounted.current) setMessages(conversation.messages || []);
+      } catch (err) {
+        if (mounted.current) setError(err.message);
+      } finally {
+        inFlight.current = false;
+        if (mounted.current) setLoading(false);
+      }
+      return;
+    }
+    controller.current = new AbortController();
+    setMessages((current) => [...current, { role: "user", content: text }, { role: "assistant", content: "" }]);
     try {
       const response = await streamPublicChatMessage({
         restaurantId: restaurant.id,
@@ -892,6 +925,12 @@ function ChatWidget({ restaurant, cart, trackingToken, onCartAction, onMenu, onC
         setSessionId(response.session_id);
         localStorage.setItem(`restobot_chat_${restaurant.id}`, response.session_id);
         onCartAction(response.cart_action);
+        if (response.needs_human) {
+          setHumanMode(true);
+          getPublicConversation(response.session_id).then((conversation) => {
+            if (mounted.current) setMessages(conversation.messages || []);
+          }).catch(() => {});
+        }
         setMessages((current) => current.map((item, index) =>
           index === current.length - 1
             ? { ...item, products: response.products || [], actions: response.actions || [] }
@@ -938,15 +977,18 @@ function ChatWidget({ restaurant, cart, trackingToken, onCartAction, onMenu, onC
             <div>
               <span className="chat-avatar">✦</span>
               <div>
-                <strong>{t("Asistente de {name}").replace("{name}", restaurant.name)}</strong>
-                <small>{t("Asistente del restaurante")}</small>
+                <strong>{humanMode ? t("Atención del restaurante") : t("Asistente de {name}").replace("{name}", restaurant.name)}</strong>
+                <small>{humanMode ? t("Un empleado puede responderte aquí") : t("Asistente del restaurante")}</small>
               </div>
             </div>
             <button aria-label={t("Cerrar chat")} onClick={toggleChat}>×</button>
           </header>
+          {humanMode && <div className="chat-human-notice" role="status">{t("Estás conectado con el equipo del restaurante. El asistente automático está pausado mientras te atienden.")}</div>}
           <div className="chat-messages">
             {messages.filter((item) => item.content || item.greeting).map((item, index) => (
-              <div className={`chat-message ${item.role}`} key={`${item.role}-${index}`}>
+              <div className={`chat-message ${item.role === "staff" ? "assistant staff" : item.role}`} key={item.id || `${item.role}-${index}`}>
+                {item.role === "staff" && <small className="chat-sender-name">{item.sender_name || t("Personal del restaurante")}</small>}
+                {item.role === "system" && <small className="chat-sender-name">{t("Sistema")}</small>}
                 <span>{item.greeting ? t("¡Hola! Soy el asistente de {name}. ¿Qué te gustaría saber?").replace("{name}", restaurant.name) : item.content}</span>
                 {item.products?.length > 0 && (
                   <div className="chat-products">
@@ -972,11 +1014,13 @@ function ChatWidget({ restaurant, cart, trackingToken, onCartAction, onMenu, onC
             {loading && <div className="chat-message assistant" role="status">{t("Escribiendo...")}</div>}
             {error && <div className="chat-error">{error}</div>}
           </div>
+          {!humanMode && <button type="button" className="chat-human-request" disabled={loading}
+            onClick={() => sendMessage("Quiero hablar con una persona del restaurante.")}>{t("Solicitar ayuda de una persona")}</button>}
           <form onSubmit={(event) => { event.preventDefault(); sendMessage(message); }}>
             <input
               value={message}
               onChange={(event) => setMessage(event.target.value)}
-              placeholder={t("Escribe tu pregunta...")}
+              placeholder={t(humanMode ? "Escribe un mensaje para el restaurante..." : "Escribe tu pregunta...")}
               maxLength={2000}
             />
             <button aria-label={t("Enviar")} disabled={loading}>→</button>

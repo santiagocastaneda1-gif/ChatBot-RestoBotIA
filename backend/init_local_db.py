@@ -32,6 +32,8 @@ def main():
         },
         "conversation_states": {
             "restaurant_id": "INTEGER", "session_id": "VARCHAR", "messages_json": "TEXT DEFAULT '[]'",
+            "assigned_staff_id": "INTEGER", "needs_human": "BOOLEAN DEFAULT FALSE",
+            "handoff_reason": "VARCHAR",
         },
     }
     with engine.begin() as connection:

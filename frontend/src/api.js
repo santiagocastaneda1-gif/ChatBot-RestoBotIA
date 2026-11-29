@@ -31,9 +31,21 @@ export const getMenu = () => request("/menu");
 
 export const getStats = () => request("/orders/stats/summary");
 
-export const getHandoffQueue = () => request("/conversations/handoff-queue");
+export const getHandoffQueue = () => request("/conversations/inbox");
+export const getConversationMessages = (sessionId) => request(`/conversations/${encodeURIComponent(sessionId)}/messages`);
+export const claimConversation = (sessionId) => request(`/conversations/${encodeURIComponent(sessionId)}/claim`, { method: "POST" });
+export const sendStaffMessage = (sessionId, content) => request(`/conversations/${encodeURIComponent(sessionId)}/messages`, {
+  method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ content }),
+});
+export const closeConversation = (sessionId) => request(`/conversations/${encodeURIComponent(sessionId)}/close`, { method: "POST" });
+export const resolveHandoff = (phone) => request(`/conversations/${encodeURIComponent(phone)}/resolve`, { method: "POST" });
 
-export const resolveHandoff = (phone) => request(`/conversations/${phone}/resolve`, { method: "POST" });
+export const getPublicConversation = async (sessionId) =>
+  backendJson(await backendFetch(`/conversations/public/${encodeURIComponent(sessionId)}`));
+export const sendPublicHumanMessage = async (sessionId, content) =>
+  backendJson(await backendFetch(`/conversations/public/${encodeURIComponent(sessionId)}/messages`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ content }),
+  }));
 
 export const createProduct = (product) =>
   request("/menu", {

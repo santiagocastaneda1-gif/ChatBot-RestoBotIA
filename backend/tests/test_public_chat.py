@@ -81,6 +81,8 @@ class PublicChatTests(unittest.TestCase):
         self.assertEqual([p["id"] for p in find_products("hamburgesa clasica", products)], [1])
         self.assertEqual(len(find_products("hamburguesa", products)), 2)
         self.assertEqual(find_products("producto desconocido", products), [])
+        descriptive = [{"id": 3, "name": "Arepa especial", "description": "Rellena de pollo desmechado", "category": "Arepas"}]
+        self.assertEqual([p["id"] for p in find_products("pollo", descriptive)], [3])
 
     def test_menu_recommendations_and_price_are_real(self):
         menu = self.post("muéstrame el menú").json()
@@ -194,6 +196,48 @@ class PublicChatTests(unittest.TestCase):
             db.commit()
         self.assertEqual(self.post("hola", session_id="weak").status_code, 404)
         self.assertEqual(self.post("hola", restaurant_id=3).status_code, 404)
+
+    def test_human_request_pauses_bot_until_staff_closes_conversation(self):
+        handoff = self.post("necesito hablar con una persona real").json()
+        self.assertTrue(handoff["needs_human"])
+        waiting = self.post("¿alguien me puede ayudar?", session_id=handoff["session_id"]).json()
+        self.assertTrue(waiting["needs_human"])
+        self.assertEqual(waiting["response_type"], "human_wait")
+        self.assertIn("equipo del restaurante", waiting["reply"])
+        with self.sessions() as db:
+            conversation = db.query(db_models.ConversationStateDB).filter_by(
+                session_id=handoff["session_id"]
+            ).one()
+            message = db.query(db_models.ConversationMessageDB).filter_by(
+                conversation_phone=conversation.phone
+            ).one()
+            self.assertEqual(message.content, "¿alguien me puede ayudar?")
+            self.assertTrue(conversation.needs_human)
+
+    def test_human_transcript_is_added_back_to_bot_context_after_close(self):
+        handoff = self.post("quiero hablar con un agente").json()
+        with self.sessions() as db:
+            conversation = db.query(db_models.ConversationStateDB).filter_by(
+                session_id=handoff["session_id"]
+            ).one()
+            db.add(db_models.ConversationMessageDB(
+                conversation_phone=conversation.phone,
+                sender_type="staff",
+                sender_name="Ana",
+                content="Te puedo ayudar con el menú.",
+            ))
+            conversation.needs_human = False
+            db.commit()
+        self.post("Muchas gracias", session_id=handoff["session_id"])
+        with self.sessions() as db:
+            conversation = db.query(db_models.ConversationStateDB).filter_by(
+                session_id=handoff["session_id"]
+            ).one()
+            history = json.loads(conversation.messages_json)
+            self.assertTrue(any(item.get("content") == "Te puedo ayudar con el menú." for item in history))
+            self.assertEqual(db.query(db_models.ConversationMessageDB).filter_by(
+                conversation_phone=conversation.phone
+            ).count(), 0)
 
     def test_unknown_faq_and_handoff(self):
         self.assertEqual(self.post("bailas ballet").json()["response_type"], "unknown")

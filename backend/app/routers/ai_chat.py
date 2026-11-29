@@ -1,5 +1,6 @@
 import json
 import re
+from datetime import datetime, timezone
 from secrets import token_urlsafe
 from typing import Literal
 
@@ -82,15 +83,51 @@ def process_chat(payload: ChatRequest, db: Session) -> ChatResponse:
         )
         db.add(conversation)
 
-    history = json.loads(conversation.messages_json or "[]")[-12:]
+    full_history = json.loads(conversation.messages_json or "[]")[-200:]
+    if conversation.needs_human:
+        db.add(db_models.ConversationMessageDB(
+            conversation_phone=conversation.phone,
+            sender_type="customer",
+            content=payload.message,
+        ))
+        conversation.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
+        db.commit()
+        return ChatResponse(
+            reply="Tu conversación está en manos del equipo del restaurante. Puedes escribir aquí y una persona te responderá en este mismo chat.",
+            session_id=session_id,
+            needs_human=True,
+            response_type="human_wait",
+        )
+
+    # Integra los mensajes de la atención humana al contexto del bot una sola vez.
+    human_messages = db.query(db_models.ConversationMessageDB).filter_by(
+        conversation_phone=conversation.phone
+    ).order_by(db_models.ConversationMessageDB.id.asc()).all()
+    sender_roles = {"customer": "user", "staff": "staff", "system": "system"}
+    for item in human_messages:
+        full_history.append({
+            "role": sender_roles.get(item.sender_type, item.sender_type),
+            "content": item.content,
+            "sender_name": item.sender_name,
+            "created_at": item.created_at.isoformat() if item.created_at else None,
+        })
+    if human_messages:
+        db.query(db_models.ConversationMessageDB).filter_by(
+            conversation_phone=conversation.phone
+        ).delete(synchronize_session=False)
+    full_history = full_history[-200:]
+    history = full_history[-12:]
+
     rows = db.query(db_models.ProductDB).options(load_only(
         db_models.ProductDB.id, db_models.ProductDB.name, db_models.ProductDB.description,
         db_models.ProductDB.price, db_models.ProductDB.available, db_models.ProductDB.image_url,
+        db_models.ProductDB.category,
     )).filter_by(restaurant_id=restaurant.id, deleted_at=None).order_by(db_models.ProductDB.name.asc()).all()
     products = [
         {
             "id": product.id, "name": product.name, "description": product.description or "",
             "price": product.price, "available": bool(product.available), "image_url": product.image_url,
+            "category": product.category or "",
         }
         for product in rows
     ]
@@ -128,12 +165,13 @@ def process_chat(payload: ChatRequest, db: Session) -> ChatResponse:
     )
     if result.needs_human:
         conversation.needs_human = True
+        conversation.assigned_staff_id = None
         conversation.handoff_reason = "El cliente solicitó atención humana desde el sitio web"
-    history.extend([
+    full_history.extend([
         {"role": "user", "content": payload.message},
         {"role": "assistant", "content": result.reply},
     ])
-    conversation.messages_json = json.dumps(history[-12:], ensure_ascii=False)
+    conversation.messages_json = json.dumps(full_history[-200:], ensure_ascii=False)
     db.commit()
     return ChatResponse(
         reply=result.reply, session_id=session_id, needs_human=result.needs_human,

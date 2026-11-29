@@ -1,6 +1,6 @@
-from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, String, Boolean
+from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, String, Boolean, Text
 from sqlalchemy.orm import relationship
-from datetime import datetime
+from datetime import datetime, timezone
 
 from app.models.database import Base
 
@@ -96,10 +96,27 @@ class ConversationStateDB(Base):
 
     # RF05: cuando el bot no puede resolver algo, se marca para que el
     # panel admin lo muestre en la cola de atención humana.
-    needs_human = Column(Boolean, default=False)
+    needs_human = Column(Boolean, default=False, nullable=False)
     handoff_reason = Column(String, nullable=True)
+    assigned_staff_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
 
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class ConversationMessageDB(Base):
+    """Mensajes append-only de la conversación humana para evitar colisiones."""
+
+    __tablename__ = "conversation_messages"
+
+    id = Column(Integer, primary_key=True, index=True)
+    conversation_phone = Column(
+        String, ForeignKey("conversation_states.phone", ondelete="CASCADE"),
+        nullable=False, index=True,
+    )
+    sender_type = Column(String(20), nullable=False)  # customer | staff | system
+    sender_name = Column(String(120), nullable=True)
+    content = Column(Text, nullable=False)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
 
 
 class OrderNotificationDB(Base):

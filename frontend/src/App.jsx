@@ -18,7 +18,7 @@ const ALL_TABS = {
   dashboard: { label: "Dashboard", icon: "◆", Component: DashboardPage, roles: ["admin", "staff"] },
   orders: { label: "Pedidos", icon: "▤", Component: OrdersPage, roles: ["admin", "staff"] },
   menu: { label: "Menú", icon: "☰", Component: MenuPage, roles: ["admin"] },
-  handoff: { label: "Atención humana", icon: "●", Component: HandoffPage, roles: ["admin"] },
+  handoff: { label: "Atención humana", icon: "●", Component: HandoffPage, roles: ["admin", "staff"] },
   settings: { label: "Mi restaurante", icon: "✦", Component: RestaurantSettingsPage, roles: ["admin"] },
 };
 

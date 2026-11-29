@@ -59,32 +59,61 @@ def significant_words(text: str) -> list[str]:
             if word not in STOP_WORDS and not word.isdigit()]
 
 
+PRODUCT_SYNONYMS = {
+    "hamburguesa": {"hamburguesa", "burger", "burguer"},
+    "burger": {"hamburguesa", "burger", "burguer"},
+    "papas": {"papa", "papas", "patatas", "fritas"},
+    "patatas": {"papa", "papas", "patatas", "fritas"},
+    "gaseosa": {"gaseosa", "refresco", "soda", "bebida"},
+    "refresco": {"gaseosa", "refresco", "soda", "bebida"},
+    "bebida": {"gaseosa", "refresco", "soda", "bebida", "jugo"},
+    "jugo": {"gaseosa", "refresco", "soda", "bebida", "jugo"},
+    "pollo": {"pollo", "pechuga", "alitas"},
+    "vegetariano": {"vegetariano", "vegetal", "verduras", "ensalada"},
+}
+
+
+def _word_matches(query_word: str, candidate_word: str) -> bool:
+    if query_word == candidate_word:
+        return True
+    if candidate_word in PRODUCT_SYNONYMS.get(query_word, set()):
+        return True
+    if query_word in PRODUCT_SYNONYMS.get(candidate_word, set()):
+        return True
+    return (
+        len(query_word) >= 4 and len(candidate_word) >= 4
+        and SequenceMatcher(None, query_word, candidate_word).ratio() >= 0.84
+    )
+
+
 def find_products(text: str, products: list[dict]) -> list[dict]:
+    """Busca por nombre, categoría y descripción usando similitud léxica local."""
     query = significant_words(text)
     if not query:
         return []
     scored = []
     for product in products:
-        words = significant_words(product["name"])
-        if not words:
-            continue
-        matching = sum(
-            1 for word in query if any(
-                word == name_word or (
-                    len(word) >= 5 and len(name_word) >= 5
-                    and SequenceMatcher(None, word, name_word).ratio() >= 0.88
-                )
-                for name_word in words
-            )
+        name_words = significant_words(product.get("name", ""))
+        detail_words = significant_words(
+            " ".join((product.get("description", ""), product.get("category", "") or ""))
         )
-        if matching:
-            score = matching / len(query)
-            if score >= 0.75:
-                scored.append((score, product))
+        if not name_words and not detail_words:
+            continue
+        score = 0.0
+        for word in query:
+            if any(_word_matches(word, candidate) for candidate in name_words):
+                score += 1.0
+            elif any(_word_matches(word, candidate) for candidate in detail_words):
+                score += 0.68
+        coverage = score / len(query)
+        # Una sola palabra de búsqueda puede coincidir con el nombre o la descripción.
+        threshold = 0.55 if len(query) == 1 else 0.62
+        if score > 0 and coverage >= threshold:
+            scored.append((coverage, score, product))
     if not scored:
         return []
-    highest = max(score for score, _ in scored)
-    return [product for score, product in scored if score >= highest - 0.02][:6]
+    highest = max(score for score, _, _ in scored)
+    return [product for score, _, product in scored if score >= highest - 0.03][:6]
 
 
 def quantity(text: str, *, after_to: bool = False) -> int | None:
@@ -105,7 +134,15 @@ def quantity(text: str, *, after_to: bool = False) -> int | None:
 
 def detect_intent(text: str) -> str:
     text = normalize(text)
-    if re.search(r"\b(humano|asesor|persona|hablar con alguien|administrador)\b", text):
+    # Frases equivalentes habituales: no dependemos de una coincidencia literal única.
+    if re.search(r"\b(humano|asesor|persona|agente|empleado|administrador|representante)\b", text) or any(
+        phrase in text for phrase in (
+            "hablar con alguien", "persona real", "alguien del equipo",
+            "que me atienda alguien", "atencion personalizada", "hablar con un empleado",
+            "quiero un operador", "necesito ayuda de una persona", "hablar con soporte",
+            "necesito que me atiendan", "quiero un asesor humano",
+        )
+    ):
         return "human"
     if re.search(r"\b(quita|quitar|elimina|eliminar|remueve|remover)\b", text):
         return "remove_cart"
@@ -113,11 +150,13 @@ def detect_intent(text: str) -> str:
         return "set_cart"
     if re.search(r"\b(agrega|agregar|agregame|anade|anadir|pon|poner)\b", text):
         return "add_cart"
-    if re.search(r"\b(carrito|mi cesta|mi canasta)\b", text):
+    if re.search(r"\b(carrito|cesta|canasta|bolsa de compra|mis productos)\b", text):
         return "cart"
-    if re.search(r"\b(pedido|orden|seguimiento|donde va)\b", text):
+    if re.search(r"\b(pedido|orden|seguimiento|rastrear|rastreo|donde va|cuando llega|mi compra)\b", text):
         return "order"
-    if re.search(r"\b(recomienda|recomendame|recomiendame|recomiendas|recomendar|sugiere|sugiereme|sugerir|sugerencia|mas vendidos?)\b", text):
+    if re.search(r"\b(recomienda|recomendame|recomiendame|recomiendas|recomendar|sugiere|sugiereme|sugerir|sugerencia|mas vendidos?|antoja|antojado|hambre|algo ligero|algo economico)\b", text) or any(
+        phrase in text for phrase in ("que puedo comer", "que me sugieres", "algo para cenar", "no se que pedir", "sorprendeme")
+    ):
         return "recommend"
     if re.search(r"\b(horario|horarios|abren|direccion|ubicacion|envio|domicilio|pago|pagos|promocion|promociones)\b", text):
         return "faq"
@@ -125,7 +164,7 @@ def detect_intent(text: str) -> str:
         return "price"
     if re.search(r"\b(disponible|disponibilidad|tienen|tienes|hay)\b", text):
         return "availability"
-    if re.search(r"\b(menu|carta)\b", text):
+    if re.search(r"\b(menu|carta|que venden|que ofrecen|que tienen para comer)\b", text):
         return "menu"
     if re.search(r"\b(descripcion|tipo de restaurante|sobre el restaurante)\b", text):
         return "restaurant_info"
@@ -279,4 +318,7 @@ def respond(
         return ChatResult(f"Acción de carrito: actualizar {product['name']}.", intent, actions=["cart"],
                           cart_action={"type": action, "product": product, "quantity": remaining})
 
-    return ChatResult("No entendí la consulta. Puedo ayudarte con el menú, productos, carrito o seguimiento.", "unknown", actions=["menu", "tracking"])
+    return ChatResult(
+        "No estoy seguro de haber entendido. Puedo mostrarte el menú, buscar un producto, revisar tu carrito o consultar un pedido. Si prefieres, también puedo conectarte con una persona del restaurante.",
+        "unknown", actions=["menu", "tracking"],
+    )

@@ -1,4 +1,4 @@
-# RestoBot IA — Version 1.2
+# RestoBot IA — Version 1.3
 
 RestoBot IA is a restaurant operations platform designed to bring customer
 orders, menu management, team coordination, and human support into one clear
@@ -63,8 +63,8 @@ The internal workspace provides the following components:
   and order status distribution.
 - **Orders** — a read-only list of simulated orders, details and status history.
 - **Menu** — tenant-scoped product creation, editing, categories and availability.
-- **Human attention** — a handoff queue for conversations that require staff
-  assistance.
+- **Human attention** — a live support inbox where staff can claim conversations,
+  read the previous assistant history, reply to customers, and close the support session.
 - **Restaurant context bar** — active restaurant identity and service status
   remain visible while navigating the workspace.
 - **Responsive navigation** — the shell adapts to smaller screens while
@@ -82,16 +82,19 @@ The backend is a FastAPI service organized around domain routers and services:
 - Authentication and role-aware access control.
 - Menu and product endpoints.
 - Order retrieval, status transitions, and summary statistics.
-- Conversation handoff and resolution.
-- WhatsApp webhook and messaging integration points.
-- Conversation and natural-language processing services.
+- Conversation handoff, staff assignment, and two-way human messaging.
+- Local intent recognition and conversation services.
 - Database models and request/response schemas.
 
 ### Customer chatbot
 
-The public chatbot uses deterministic Python rules and the standard-library
-`difflib` for conservative approximate product matching. It uses no external
-text-generation service or API key. Both `POST /public/chat` (JSON) and
+The public chatbot uses a local Python language-understanding engine based on
+text normalization, intent patterns, synonyms, approximate word matching and
+search over product names, categories and descriptions. It uses no external
+text-generation service, AI provider or API key. This is a deterministic
+conversational assistant rather than a generative LLM: it can interpret common
+variations and retain recent context, but it does not perform unrestricted
+open-domain reasoning. Both `POST /public/chat` (JSON) and
 `POST /public/chat/stream` (one SSE text event followed by a structured
 `done` event) remain available. Responses include related products, available
 navigation actions, and a validated cart action when appropriate.
@@ -104,13 +107,26 @@ The selected restaurant and cart remain stored in the browser.
 The browser owns the cart; the backend resolves product IDs and prices against
 the current restaurant before returning an action. Order lookup requires the
 existing private tracking token and is restricted to that restaurant. Chat
-session IDs are bearer secrets: keep them private. Recent conversation history
-is limited to 12 messages. Previously supplied short or invalid session IDs
+session IDs are bearer secrets: keep them private. The rule engine uses the
+12 most recent messages as conversational context; the human transcript is
+stored separately so incoming customer and staff messages do not overwrite one
+another. Previously supplied short or invalid session IDs
 are rejected; start a new conversation if one is rejected. Popular products are based only on quantities from
 recorded paid, non-cancelled orders in that restaurant; if none exist, the bot
 says popularity data is unavailable. Opening hours and FAQ records are not
 stored, so the bot does not invent them.
 Older AI-related environment variables are no longer used.
+
+When a customer requests a person, the conversation is marked for human
+attention and the automatic assistant pauses. Messages remain attached to the
+same browser session. Customers can continue writing in the public chat while
+staff answer from the protected dashboard. The customer and staff interfaces
+refresh the persisted conversation automatically (approximately every 1.8
+seconds in the customer view and every 1.6 seconds in the staff thread). The
+staff inbox refreshes approximately every 3.5 seconds. This is near-real-time
+polling over the existing FastAPI/PostgreSQL backend, not a persistent WebSocket
+connection. Staff can claim a conversation, reply, and close it; closing the
+conversation re-enables the assistant for the customer.
 
 ### Checkout and simulated tracking
 
@@ -223,11 +239,21 @@ same confirmed database, review any additional differences before preparing
 further migrations, and test the public and authenticated endpoints after
 deployment. Do not infer production success from local tests.
 
+Before deploying the human-attention inbox, apply
+`supabase/migrations/20261129190000_add_live_human_conversations.sql` to the
+same PostgreSQL database configured by `DATABASE_URL`. It adds the optional
+staff assignment column, inbox indexes, and an append-only message table. The
+local SQLite initializer creates the message table and adds the assignment
+column automatically. The browser session ID is a bearer
+credential for the customer's own conversation; do not expose it in public
+logs or share it with other people.
+
 For a local SQLite demonstration, first run `python init_local_db.py` from
 `backend`. This explicit initializer only accepts SQLite and preserves the
 previous additive upgrades for local databases. Then start FastAPI from `backend` with
-`python -m uvicorn app.main:app --reload` and Vite from `frontend` with
-`npm run dev`. Configure the backend's database and Supabase Auth as described
+`python -m uvicorn app.main:app --reload`. From `frontend`, install the locked
+JavaScript dependencies with `npm ci` and start Vite with `npm run dev`.
+Configure the backend's database and Supabase Auth as described
 in `backend/.env.example`. Set `ORDER_AUTOMATION_SECONDS=2` locally for a quick
 demonstration. Sign in as a restaurant owner, create an available product and
 activate the restaurant; open `/explorar`, add the product, confirm the order,
@@ -239,6 +265,24 @@ The frontend communicates with the backend through a small API client that
 centralizes authenticated requests, unauthorized-session handling, and
 restaurant operations.
 
+
+### Verifying human support locally
+
+1. Start the backend and frontend, then sign in to the public experience and
+   choose an active restaurant.
+2. Open the assistant and write `Quiero hablar con una persona del restaurante`
+   (or use the **Solicitar ayuda de una persona** action).
+3. Sign in to the restaurant workspace using an admin or staff account and open
+   **Atención humana**.
+4. Select the pending conversation, take it, and send a reply. The customer's
+   chat refreshes automatically and displays the staff member's response.
+5. Send a message from the customer view; it appears in the same staff thread.
+   Finish the attention from the panel to resume the automated assistant.
+
+The human conversation is persisted in `conversation_messages`, while the
+assistant's recent context remains available to the local rule engine. Each
+restaurant's staff can only access conversations belonging to that restaurant.
+
 ## Technology foundation
 
 - **Frontend:** React, Vite, and React Router.
@@ -247,9 +291,8 @@ restaurant operations.
   points.
 - **Data and authentication:** Supabase Auth for email/password credentials
   and sessions, plus Supabase PostgreSQL persistence for restaurant,
-  administrator profiles, menu, and order records.
-- **Integrations:** WhatsApp conversation workflows and a future production
-  payment provider.
+  administrator profiles, menu, orders, and conversation history.
+- **Integrations:** a future production payment provider.
 
 ## Project structure
 
@@ -266,14 +309,14 @@ frontend/
 backend/
   app/
     routers/             API boundaries by product domain
-    services/            Conversation, NLP, and WhatsApp behavior
+    services/            Local intent recognition and conversation behavior
     models/              Database models and API schemas
     core/                Configuration and security utilities
 ```
 
 ## Version status
 
-**Version 1.2** introduces the complete commercial entry experience, guided
+**Version 1.3** introduces the complete commercial entry experience, guided
 restaurant onboarding, RestoBot IA visual identity across public and private
 surfaces, improved dashboard context, and polished interaction states.
 

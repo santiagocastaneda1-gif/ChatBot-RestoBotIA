@@ -9,8 +9,8 @@ from app.routers import ai_chat, auth, conversations, menu, orders, public_api, 
 
 app = FastAPI(
     title="RestoBot IA API",
-    description="Chatbot de atención al cliente y gestión de pedidos por WhatsApp",
-    version="1.0.0",
+    description="Asistente de restaurante y atención humana conectada al panel",
+    version="1.3.0",
 )
 
 app.include_router(auth.router)
