@@ -16,6 +16,8 @@ export default function HandoffPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const bottomRef = useRef(null);
+  const messagesPaneRef = useRef(null);
+  const shouldStickToBottomRef = useRef(true);
 
   const loadQueue = useCallback(async () => {
     try {
@@ -31,7 +33,10 @@ export default function HandoffPage() {
   const loadMessages = useCallback(async (sessionId) => {
     if (!sessionId) return;
     try {
+      const pane = messagesPaneRef.current;
+      const isNearBottom = !pane || pane.scrollHeight - pane.scrollTop - pane.clientHeight < 120;
       const data = await getConversationMessages(sessionId);
+      shouldStickToBottomRef.current = isNearBottom;
       setMessages(data.messages || []);
     } catch (err) {
       setError(err.message);
@@ -49,13 +54,16 @@ export default function HandoffPage() {
       setMessages([]);
       return undefined;
     }
+    shouldStickToBottomRef.current = true;
     loadMessages(selectedId);
     const timer = window.setInterval(() => loadMessages(selectedId), 1600);
     return () => window.clearInterval(timer);
   }, [selectedId, loadMessages]);
 
   useEffect(() => {
+    if (!shouldStickToBottomRef.current) return;
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    shouldStickToBottomRef.current = false;
   }, [messages]);
 
   const selected = queue.find((item) => item.session_id === selectedId);
@@ -142,16 +150,19 @@ export default function HandoffPage() {
           ) : (
             <>
               <header className="handoff-thread-header">
-                <div>
+                <div className="handoff-contact">
+                  <span className="handoff-contact-avatar" aria-hidden="true">{(selected.customer || "C").trim().charAt(0).toUpperCase()}</span>
+                  <div>
                   <strong>{t("Cliente web")}</strong>
                   <small>{selected.assigned_staff ? `${t("Atiende")}: ${selected.assigned_staff}` : t("Esperando que un empleado tome el chat")}</small>
+                  </div>
                 </div>
                 <div className="handoff-thread-actions">
                   {!selected.assigned_staff && <button type="button" onClick={handleClaim}>{t("Tomar conversación")}</button>}
                   <button type="button" className="handoff-close-button" onClick={handleClose}>{t("Finalizar atención")}</button>
                 </div>
               </header>
-              <div className="handoff-thread-messages">
+              <div className="handoff-thread-messages" ref={messagesPaneRef} aria-live="polite">
                 {messages.map((item) => (
                   <article key={item.id} className={`handoff-message ${item.role}`}>
                     <small>{item.role === "user" ? t("Cliente") : item.role === "staff" ? (item.sender_name || t("Personal del restaurante")) : item.role === "system" ? t("Sistema") : t("Asistente")}</small>
@@ -163,8 +174,8 @@ export default function HandoffPage() {
               </div>
               <form className="handoff-reply-form" onSubmit={handleSend}>
                 <input value={draft} onChange={(event) => setDraft(event.target.value)}
-                  placeholder={t("Escribe tu respuesta al cliente...")} maxLength={2000} />
-                <button type="submit" disabled={!draft.trim() || loading}>{loading ? t("Enviando...") : t("Enviar")}</button>
+                  placeholder={t("Escribe tu respuesta al cliente...")} maxLength={2000} aria-label={t("Mensaje para el cliente")} />
+                <button type="submit" disabled={!draft.trim() || loading} aria-label={t("Enviar mensaje")}>{loading ? t("Enviando...") : <><span>{t("Enviar")}</span><span aria-hidden="true">↗</span></>}</button>
               </form>
             </>
           )}

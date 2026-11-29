@@ -1,4 +1,4 @@
-# RestoBot IA — Version 1.3
+# RestoBot IA — Version 1.4
 
 RestoBot IA is a restaurant operations platform designed to bring customer
 orders, menu management, team coordination, and human support into one clear
@@ -8,6 +8,18 @@ The product combines a public-facing commercial experience with a protected
 restaurant dashboard. Its visual language is intentionally warm, approachable,
 and operational: restaurant teams should be able to understand what is
 happening at a glance, even during a busy service.
+
+## Version 1.4 — workspace and support inbox refresh
+
+- The staff conversation view now uses a viewport-bounded layout: the message
+  composer stays visible while the message stream scrolls independently.
+- Automatic polling no longer forces the conversation to jump to the newest
+  message when an employee is reading older messages. The view follows new
+  messages only while the operator is already near the bottom.
+- The conversation list has its own scroll area and keeps its heading visible.
+- The restaurant workspace, navigation, metrics, message bubbles, and controls
+  receive a more consistent visual system, with responsive and dark-theme
+  adjustments.
 
 ## Product experience
 
