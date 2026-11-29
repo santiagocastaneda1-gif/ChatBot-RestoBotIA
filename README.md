@@ -1,4 +1,4 @@
-# RestoBot IA — Version 1.4
+# RestoBot IA — Version 1.5
 
 RestoBot IA is a restaurant operations platform designed to bring customer
 orders, menu management, team coordination, and human support into one clear
@@ -8,6 +8,13 @@ The product combines a public-facing commercial experience with a protected
 restaurant dashboard. Its visual language is intentionally warm, approachable,
 and operational: restaurant teams should be able to understand what is
 happening at a glance, even during a busy service.
+
+## Version 1.5 — visual experience refresh
+
+- Refreshes the visual system across the restaurant workspace, dashboard, menu, settings, login, public ordering and marketing pages.
+- Improves responsive navigation, spacing, typography, form controls, cards, focus states and dark-theme contrast.
+- Preserves the existing React, FastAPI and Supabase architecture and the live human-support workflow.
+- No new database migration or external AI credentials are required.
 
 ## Version 1.4 — workspace and support inbox refresh
 
