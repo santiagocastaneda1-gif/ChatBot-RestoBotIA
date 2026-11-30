@@ -2678,3 +2678,104 @@ button:active { transform: translateY(1px); }
 .restaurant-card-cover img[hidden], .product-card-icon img[hidden],
 .menu-admin-card-image img[hidden], .logo-preview img[hidden],
 .restaurant-menu-logo[hidden] { display: none !important; }
+
+/* Focused customer experience refresh — footer, restaurant discovery, menu and cart */
+.marketing-page > .marketing-footer {
+  width: 100vw;
+  max-width: none;
+  min-height: 112px;
+  box-sizing: border-box;
+  margin-left: calc(50% - 50vw);
+  padding: 1.4rem clamp(1.25rem, 5vw, 5rem);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  overflow: visible;
+}
+.marketing-footer > span { min-width: 0; }
+.marketing-footer > span:nth-child(2) { text-align: center; }
+
+.public-directory { padding-top: clamp(1.5rem, 4vw, 3.5rem); }
+.public-directory .public-hero {
+  min-height: 340px;
+  padding: clamp(2rem, 6vw, 5rem);
+  border-radius: 30px;
+  background: radial-gradient(circle at 82% 24%, rgba(223,117,76,.17), transparent 22%),
+    linear-gradient(125deg, #edf3e9 0%, #f6f2e9 58%, #f8e9dc 100%);
+}
+.public-directory .public-hero::after { right: 5%; top: -3.2rem; color: rgba(220,117,76,.13); }
+.public-directory .public-hero h1 { max-width: 740px; font-size: clamp(3rem, 6vw, 5.4rem); }
+.restaurant-grid { align-items: stretch; gap: 1.5rem; }
+.restaurant-card {
+  display: grid;
+  grid-template-rows: 205px minmax(0,1fr);
+  border-radius: 24px;
+  border-color: #e7ebe3;
+  box-shadow: 0 12px 34px rgba(27,53,37,.065);
+}
+.restaurant-card-cover { min-height: 205px; }
+.restaurant-card-cover img { transition: transform .45s ease; }
+.restaurant-card:hover .restaurant-card-cover img { transform: scale(1.045); }
+.restaurant-card-body { display: flex; flex-direction: column; align-items: flex-start; padding: 1.35rem 1.4rem 1.45rem; }
+.restaurant-card-title-row, .product-card-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; width: 100%; }
+.restaurant-card-title-row h2 { margin: 0 0 .6rem; }
+.restaurant-open-label { flex: 0 0 auto; padding: .35rem .6rem; border-radius: 999px; background: #edf5ed; color: #507454; font-size: .58rem; font-weight: 750; }
+.restaurant-card-body p { flex: 1; margin: .8rem 0 .4rem; }
+.restaurant-card-link { width: 100%; justify-content: space-between; margin-top: 1.1rem; padding-inline: 1.1rem; }
+
+.public-menu { padding-top: 2.4rem; }
+.public-menu-heading { border-radius: 26px; padding: clamp(1.4rem, 4vw, 2.5rem); }
+.public-menu-brand { gap: 1.35rem; }
+.restaurant-menu-logo { object-fit: cover; }
+.category-filters { display: flex; gap: .65rem; overflow-x: auto; padding: .25rem .1rem 1.2rem; scrollbar-width: thin; }
+.category-filters button { flex: 0 0 auto; min-height: 40px; padding: .65rem 1.05rem; border: 1px solid #e2e9df; border-radius: 999px; background: #fff; color: #637466; font-size: .75rem; font-weight: 700; }
+.category-filters button.active { border-color: #1e4932; background: #1e4932; color: #fff; }
+.product-grid { align-items: stretch; gap: 1.35rem; }
+.product-card { display: grid; grid-template-rows: 215px minmax(120px,1fr) auto; border-radius: 22px; border-color: #e7ebe3; overflow: hidden; }
+.product-card-icon { min-height: 215px; background: linear-gradient(145deg,#f0f3eb,#f8eee4); }
+.product-card-icon img { transition: transform .45s ease; }
+.product-card:hover .product-card-icon img { transform: scale(1.05); }
+.product-card-body { padding: 1.15rem 1.3rem .75rem; }
+.product-card-title-row { align-items: center; }
+.product-card-title-row h2 { margin: 0; }
+.product-available-dot { flex: 0 0 8px; width: 8px; height: 8px; border-radius: 50%; background: #65a875; box-shadow: 0 0 0 4px #eaf4e9; }
+.product-card-body p { margin-top: .65rem; }
+.product-card footer { padding: .9rem 1.25rem 1.15rem; }
+.product-card footer strong { font-size: 1.2rem; }
+.product-card footer button { min-width: 112px; }
+
+.cart-layout { grid-template-columns: minmax(0,1.45fr) minmax(300px,.8fr); align-items: start; gap: 1.5rem; padding-top: 2.5rem; }
+.cart-items { padding: clamp(1.2rem,3vw,2rem); border-radius: 24px; }
+.cart-items h1 { font-size: clamp(2.2rem,4vw,3.2rem); }
+.cart-item { grid-template-columns: 82px minmax(0,1fr) auto auto; gap: 1rem; padding: 1.15rem 0; }
+.cart-item-photo { position: relative; width: 82px; height: 82px; overflow: hidden; display: grid; place-items: center; border-radius: 16px; background: linear-gradient(145deg,#eef3e9,#f7eade); }
+.cart-item-photo img { width: 100%; height: 100%; object-fit: cover; }
+.cart-item-photo .image-fallback { position: static; color: #d87952; }
+.cart-item-details { min-width: 0; }
+.cart-item-details h2 { margin-bottom: .4rem; }
+.cart-item > strong { white-space: nowrap; color: #1d3d2b; }
+.checkout-card { position: sticky; top: 1.25rem; border-radius: 24px; padding: clamp(1.25rem,3vw,1.8rem); }
+.checkout-card .cart-total { margin-top: .4rem; }
+.checkout-card .primary-button { width: 100%; }
+.chat-messages { overscroll-behavior: contain; scroll-behavior: auto; }
+.chat-messages-end { width: 100%; height: 1px; flex: 0 0 1px; }
+
+@media (max-width: 800px) {
+  .marketing-page > .marketing-footer { width: 100%; margin-left: 0; padding-inline: 1.2rem; }
+  .marketing-footer > span:nth-child(2) { text-align: left; }
+  .cart-layout { grid-template-columns: 1fr; }
+  .checkout-card { position: static; }
+}
+@media (max-width: 560px) {
+  .public-directory .public-hero { min-height: 270px; padding: 1.5rem; border-radius: 22px; }
+  .public-directory .public-hero h1 { font-size: clamp(2.5rem, 11vw, 3.5rem); }
+  .restaurant-card { grid-template-rows: 185px minmax(0,1fr); }
+  .product-card { grid-template-rows: 205px minmax(110px,1fr) auto; }
+  .cart-item { grid-template-columns: 64px minmax(0,1fr) auto; gap: .75rem; }
+  .cart-item-photo { width: 64px; height: 64px; grid-row: span 2; }
+  .cart-item-details { grid-column: 2; }
+  .quantity-control { grid-column: 3; grid-row: 1; }
+  .cart-item > strong { grid-column: 3; grid-row: 2; text-align: right; }
+  .marketing-page > .marketing-footer { align-items: flex-start; }
+}

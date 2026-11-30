@@ -280,7 +280,7 @@ function RestaurantDirectory({ restaurants, loading, hasError, prompt, onSelect 
                 )}
               </div>
               <div className="restaurant-card-body">
-                <h2>{restaurant.name}</h2>
+                <div className="restaurant-card-title-row"><h2>{restaurant.name}</h2><span className="restaurant-open-label">{t("Disponible")}</span></div>
                 <small>{restaurant.business_type}</small>
                 <p>{restaurant.description || t("Consulta el menú y realiza tu pedido.")}</p>
                 <button className="restaurant-card-link" type="button" onClick={() => onSelect(restaurant)}>
@@ -350,7 +350,7 @@ function RestaurantMenu({ restaurant, menu, loading, hasError, cartCount, onAdd,
                 )}
               </div>
               <div className="product-card-body">
-                <h2>{product.name}</h2>
+                <div className="product-card-title-row"><h2>{product.name}</h2><span className="product-available-dot" aria-label={t("Disponible")} /></div>
                 {product.category && <small className="product-category">{product.category}</small>}
                 <p>{product.description || t("Disponible para pedir.")}</p>
               </div>
@@ -432,7 +432,12 @@ function CartPage({ restaurant, cart, total, onQuantity, onBack, onOrderCreated,
         <p className="cart-restaurant">{t("De")} {restaurant.name}</p>
         {cart.map((item) => (
           <article className="cart-item" key={item.id}>
-            <div>
+            <div className="cart-item-photo">
+              {item.image_url ? <img src={item.image_url} alt={item.name}
+                onError={(event) => { event.currentTarget.hidden = true; event.currentTarget.nextElementSibling?.removeAttribute("hidden"); }} /> : null}
+              <span className="image-fallback" hidden={Boolean(item.image_url)}>✦</span>
+            </div>
+            <div className="cart-item-details">
               <h2>{item.name}</h2>
               <span>{money(item.price)} {t("c/u")}</span>
               {item.unavailable && <p className="public-error-inline">{t("Ya no está disponible. Retíralo del carrito.")}</p>}
@@ -844,6 +849,7 @@ function ChatWidget({ restaurant, cart, trackingToken, onCartAction, onMenu, onC
   const inFlight = useRef(false);
   const controller = useRef(null);
   const mounted = useRef(true);
+  const messagesEndRef = useRef(null);
 
   useEffect(() => {
     mounted.current = true;
@@ -856,6 +862,16 @@ function ChatWidget({ restaurant, cart, trackingToken, onCartAction, onMenu, onC
   useEffect(() => {
     if (!open) controller.current?.abort();
   }, [open]);
+
+  // Keep the newest message visible when the chat opens, history loads,
+  // a response streams in, or the customer sends another message.
+  useEffect(() => {
+    if (!open) return undefined;
+    const frame = window.requestAnimationFrame(() => {
+      messagesEndRef.current?.scrollIntoView({ block: "end", behavior: "auto" });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [open, messages, loading, error, humanMode]);
 
   useEffect(() => {
     if (!open || !sessionId) return;
@@ -987,7 +1003,7 @@ function ChatWidget({ restaurant, cart, trackingToken, onCartAction, onMenu, onC
             <button aria-label={t("Cerrar chat")} onClick={toggleChat}>×</button>
           </header>
           {humanMode && <div className="chat-human-notice" role="status">{t("Estás conectado con el equipo del restaurante. El asistente automático está pausado mientras te atienden.")}</div>}
-          <div className="chat-messages">
+          <div className="chat-messages" aria-live="polite" aria-relevant="additions text">
             {messages.filter((item) => item.content || item.greeting).map((item, index) => (
               <div className={`chat-message ${item.role === "staff" ? "assistant staff" : item.role}`} key={item.id || `${item.role}-${index}`}>
                 {item.role === "staff" && <small className="chat-sender-name">{item.sender_name || t("Personal del restaurante")}</small>}
@@ -1016,6 +1032,7 @@ function ChatWidget({ restaurant, cart, trackingToken, onCartAction, onMenu, onC
             ))}
             {loading && <div className="chat-message assistant" role="status">{t("Escribiendo...")}</div>}
             {error && <div className="chat-error">{error}</div>}
+            <div ref={messagesEndRef} className="chat-messages-end" aria-hidden="true" />
           </div>
           {!humanMode && <button type="button" className="chat-human-request" disabled={loading}
             onClick={() => sendMessage("Quiero hablar con una persona del restaurante.")}>{t("Solicitar ayuda de una persona")}</button>}
