@@ -48,7 +48,7 @@ export default function App() {
         </>
       );
     }
-    return <><PublicHeader /><ExperienceChooserPage /></>;
+    return <ExperienceChooserPage />;
   }
 
   const visibleTabs = Object.entries(ALL_TABS).filter(([, t]) => t.roles.includes(session.role));
