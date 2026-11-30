@@ -320,6 +320,16 @@ function RestaurantDirectory({ restaurants, loading, hasError, prompt, onSelect 
 function RestaurantMenu({ restaurant, menu, loading, hasError, cartCount, onAdd, onCart, onBack }) {
   const [category, setCategory] = useState("");
   const [search, setSearch] = useState("");
+  const [selectedProduct, setSelectedProduct] = useState(null);
+
+  useEffect(() => {
+    if (!selectedProduct) return undefined;
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") setSelectedProduct(null);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [selectedProduct]);
   const categories = [...new Set(menu.map((product) => product.category).filter(Boolean))].sort();
   const normalizedSearch = search.trim().toLocaleLowerCase();
   const visible = menu.filter((product) => (!category || product.category === category) &&
@@ -384,6 +394,8 @@ function RestaurantMenu({ restaurant, menu, loading, hasError, cartCount, onAdd,
                 <div className="product-card-title-row"><h2>{product.name}</h2><span className="product-available-dot" aria-label={t("Disponible")} /></div>
                 {product.category && <small className="product-category">{product.category}</small>}
                 <p>{product.description || t("Disponible para pedir.")}</p>
+                <button className="product-details-trigger" type="button"
+                  onClick={() => setSelectedProduct(product)}>{t("Ver detalles")} <span aria-hidden="true">↗</span></button>
               </div>
               <footer>
                 <strong>{money(product.price)}</strong>
@@ -394,6 +406,41 @@ function RestaurantMenu({ restaurant, menu, loading, hasError, cartCount, onAdd,
           ))}
         </div>}
         </>
+      )}
+      {selectedProduct && (
+        <div className="product-detail-backdrop" role="presentation" onMouseDown={(event) => {
+          if (event.target === event.currentTarget) setSelectedProduct(null);
+        }}>
+          <section className="product-detail-dialog" role="dialog" aria-modal="true"
+            aria-labelledby="product-detail-title" aria-describedby="product-detail-description">
+            <button className="product-detail-close" type="button" aria-label={t("Cerrar detalles")}
+              onClick={() => setSelectedProduct(null)}>×</button>
+            <div className="product-detail-visual">
+              {selectedProduct.image_url ? (
+                <img src={selectedProduct.image_url} alt={selectedProduct.name}
+                  onError={(event) => { event.currentTarget.hidden = true; event.currentTarget.nextElementSibling?.removeAttribute("hidden"); }} />
+              ) : null}
+              <span className="product-detail-fallback" hidden={Boolean(selectedProduct.image_url)}>✦</span>
+            </div>
+            <div className="product-detail-content">
+              <div className="product-detail-eyebrow">
+                <span>{selectedProduct.category || t("Especialidad de la casa")}</span>
+                <span className="product-detail-status"><i />{t("Disponible")}</span>
+              </div>
+              <h2 id="product-detail-title">{selectedProduct.name}</h2>
+              <p id="product-detail-description" className="product-detail-description">
+                {selectedProduct.description || t("Un producto preparado para disfrutar. Consulta con el restaurante si necesitas información adicional.")}
+              </p>
+              <div className="product-detail-bottom">
+                <div><small>{t("Precio")}</small><strong>{money(selectedProduct.price)}</strong></div>
+                <button type="button" onClick={() => {
+                  onAdd(selectedProduct);
+                  setSelectedProduct(null);
+                }}>{t("Agregar al carrito")} <span aria-hidden="true">＋</span></button>
+              </div>
+            </div>
+          </section>
+        </div>
       )}
     </section>
   );
