@@ -35,21 +35,20 @@ export default function App() {
     return <PublicExperiencePage />;
   }
   if (!session) {
-    // The public root is the product's marketing homepage, not the role chooser.
-    // Keep the chooser available as an explicit secondary route.
-    if (path === "/" || path === "/planes" || path === "/login" || path === "/crear-restaurante") {
+    if (path === "/login" || path === "/crear-restaurante" || path === "/planes") {
       return (
-        <LandingPage
-          key={path}
+        <>
+        <PublicHeader />
+        <LandingPage key={path}
           onLogin={setSession}
-          initialView={path === "/login" ? "login" : path === "/crear-restaurante" ? "setup" : "landing"}
+          initialView={
+            path === "/login" ? "login" : path === "/planes" ? "landing" : "setup"
+          }
         />
+        </>
       );
     }
-    if (path === "/acceso" || path === "/elegir-experiencia") {
-      return <><PublicHeader /><ExperienceChooserPage /></>;
-    }
-    return <LandingPage onLogin={setSession} initialView="landing" />;
+    return <><PublicHeader /><ExperienceChooserPage /></>;
   }
 
   const visibleTabs = Object.entries(ALL_TABS).filter(([, t]) => t.roles.includes(session.role));

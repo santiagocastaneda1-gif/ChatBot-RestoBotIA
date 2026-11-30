@@ -253,23 +253,12 @@ export default function PublicExperiencePage() {
 function RestaurantDirectory({ restaurants, loading, hasError, prompt, onSelect }) {
   return (
     <section className="public-directory">
-      <div className="directory-hero-wrap">
-        <div className="public-hero">
-          <div className="eyebrow"><span className="eyebrow-dot" />{t("RESTAURANTES CERCA DE TI")}</div>
-          <h1>{t("Encuentra tu próximo")} <span>{t("plato favorito.")}</span></h1>
-          <p>{t("Explora menús reales y realiza tu pedido sin salir de la plataforma.")}</p>
-          {prompt && <p role="status">{t("Selecciona un restaurante para continuar.")}</p>}
-          <div className="directory-trust"><span>✦ {t("Menús actualizados")}</span><span>↗ {t("Pedido sencillo")}</span><span>♡ {t("Comer rico, fácil")}</span></div>
-        </div>
-        <aside className="directory-feature" aria-label={t("Descubre sabores") }>
-          <div className="directory-feature-orbit orbit-one" /><div className="directory-feature-orbit orbit-two" />
-          <span className="directory-feature-kicker">{t("DESCUBRE ALGO DELICIOSO")}</span>
-          <div className="directory-food-mark">✳</div>
-          <strong>{t("Tu próxima comida favorita está más cerca.")}</strong>
-          <small>{t("Explora, elige y disfruta.")}</small>
-        </aside>
+      <div className="public-hero">
+        <div className="eyebrow">{t("RESTAURANTES CERCA DE TI")}</div>
+        <h1>{t("Encuentra tu próximo")} <span>{t("plato favorito.")}</span></h1>
+        <p>{t("Explora menús reales y realiza tu pedido sin salir de la plataforma.")}</p>
+        {prompt && <p role="status">{t("Selecciona un restaurante para continuar.")}</p>}
       </div>
-      <div className="directory-section-heading"><div><span className="eyebrow">{t("SELECCIÓN LOCAL")}</span><h2>{t("Restaurantes para descubrir")}</h2></div><span>{restaurants.length} {t("opciones disponibles")}</span></div>
       {loading ? (
         <div className="public-loading">{t("Cargando restaurantes...")}</div>
       ) : hasError ? null : restaurants.length === 0 ? (
