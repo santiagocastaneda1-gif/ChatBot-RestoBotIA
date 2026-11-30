@@ -12,7 +12,6 @@ import { deleteAccount } from "./api.js";
 import RestaurantSettingsPage from "./pages/RestaurantSettings.jsx";
 import PreferenceControls from "./components/PreferenceControls.jsx";
 import { t, usePreferences } from "./preferences.js";
-import PublicHeader from "./components/PublicHeader.jsx";
 
 const ALL_TABS = {
   dashboard: { label: "Dashboard", icon: "◆", Component: DashboardPage, roles: ["admin", "staff"] },

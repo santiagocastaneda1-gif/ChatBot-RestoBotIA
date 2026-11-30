@@ -105,7 +105,8 @@ export default function RestaurantSettingsPage() {
           <p>{t("PNG, JPG o JPEG. Máximo 2 MB.")}</p>
           <div className="logo-preview">
             {previewUrl ? (
-              <img src={previewUrl} alt={`Vista previa de ${session?.restaurantName}`} />
+              <><img src={previewUrl} alt={`Vista previa de ${session?.restaurantName}`} onError={(event) => { event.currentTarget.hidden = true; event.currentTarget.nextElementSibling?.removeAttribute("hidden"); }} />
+              <span className="image-fallback" hidden>✦</span></>
             ) : (
               <span aria-label={t("Logo predeterminado")}>✦</span>
             )}

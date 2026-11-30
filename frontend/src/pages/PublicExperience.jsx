@@ -273,7 +273,8 @@ function RestaurantDirectory({ restaurants, loading, hasError, prompt, onSelect 
             <article className="restaurant-card" key={restaurant.id}>
               <div className="restaurant-card-cover">
                 {restaurant.logo_url ? (
-                  <img src={restaurant.logo_url} alt={t("Logo de {name}").replace("{name}", restaurant.name)} />
+                  <><img src={restaurant.logo_url} alt={t("Logo de {name}").replace("{name}", restaurant.name)} onError={(event) => { event.currentTarget.hidden = true; event.currentTarget.nextElementSibling?.removeAttribute("hidden"); }} />
+                  <span className="image-fallback" hidden>✦</span></>
                 ) : (
                   <span aria-label={t("Logo predeterminado")}>✦</span>
                 )}
@@ -306,7 +307,8 @@ function RestaurantMenu({ restaurant, menu, loading, hasError, cartCount, onAdd,
       <div className="public-menu-heading">
         <div className="public-menu-brand">
           {restaurant.logo_url ? (
-            <img className="restaurant-menu-logo" src={restaurant.logo_url} alt={t("Logo de {name}").replace("{name}", restaurant.name)} />
+            <><img className="restaurant-menu-logo" src={restaurant.logo_url} alt={t("Logo de {name}").replace("{name}", restaurant.name)} onError={(event) => { event.currentTarget.hidden = true; event.currentTarget.nextElementSibling?.removeAttribute("hidden"); }} />
+            <div className="restaurant-menu-logo default" hidden>✦</div></>
           ) : (
             <div className="restaurant-menu-logo default">✦</div>
           )}
@@ -341,7 +343,8 @@ function RestaurantMenu({ restaurant, menu, loading, hasError, cartCount, onAdd,
             <article className="product-card" key={product.id}>
               <div className="product-card-icon">
                 {product.image_url ? (
-                  <img src={product.image_url} alt={product.name} />
+                  <><img src={product.image_url} alt={product.name} onError={(event) => { event.currentTarget.hidden = true; event.currentTarget.nextElementSibling?.removeAttribute("hidden"); }} />
+                  <span className="image-fallback" hidden>✦</span></>
                 ) : (
                   <span>✦</span>
                 )}
@@ -994,7 +997,7 @@ function ChatWidget({ restaurant, cart, trackingToken, onCartAction, onMenu, onC
                   <div className="chat-products">
                     {item.products.map((product) => (
                       <div className="chat-product" key={product.id}>
-                        {product.image_url && <img src={product.image_url} alt="" />}
+                        {product.image_url && <img src={product.image_url} alt="" onError={(event) => { event.currentTarget.hidden = true; }} />}
                         <div><strong>{product.name}</strong><small>{money(product.price)} · {t(product.available ? "Disponible" : "No disponible")}</small></div>
                         {product.available && <button type="button" disabled={loading}
                           onClick={() => sendMessage(`Agregar ${product.name}`, product.id)}>{t("Agregar")}</button>}

@@ -221,7 +221,8 @@ export default function MenuPage() {
             <article className="menu-admin-card" key={product.id}>
               <div className="menu-admin-card-image">
                 {product.image_url ? (
-                  <img src={product.image_url} alt={product.name} />
+                  <><img src={product.image_url} alt={product.name} onError={(event) => { event.currentTarget.hidden = true; event.currentTarget.nextElementSibling?.removeAttribute("hidden"); }} />
+                  <span className="image-fallback" hidden>✦</span></>
                 ) : (
                   <span>✦</span>
                 )}
