@@ -27,6 +27,21 @@ export default function MenuPage() {
   const photoInput = useRef(null);
   const [editingId, setEditingId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
+  const [catalogSearch, setCatalogSearch] = useState("");
+  const [catalogCategory, setCatalogCategory] = useState("");
+  const [catalogAvailability, setCatalogAvailability] = useState("all");
+
+  const catalogCategories = [...new Set(products.map((product) => product.category).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b));
+  const normalizedCatalogSearch = catalogSearch.trim().toLocaleLowerCase();
+  const visibleProducts = products.filter((product) => {
+    const matchesSearch = !normalizedCatalogSearch || [product.name, product.description, product.category]
+      .some((value) => String(value || "").toLocaleLowerCase().includes(normalizedCatalogSearch));
+    const matchesCategory = !catalogCategory || product.category === catalogCategory;
+    const matchesAvailability = catalogAvailability === "all" ||
+      (catalogAvailability === "available" ? product.available : !product.available);
+    return matchesSearch && matchesCategory && matchesAvailability;
+  });
 
   const loadMenu = () => {
     getMenu().then((items) => { setProducts(items); setError(null); })
@@ -216,8 +231,27 @@ export default function MenuPage() {
           <p>{t("Agrega el primero para hacerlo visible en el menú público.")}</p>
         </div>
       ) : (
-        <div className="menu-admin-grid">
-          {products.map((product) => (
+        <>
+        <div className="catalog-toolbar admin-catalog-toolbar" role="search">
+          <label className="catalog-search"><span aria-hidden="true">⌕</span><input type="search" value={catalogSearch}
+            onChange={(event) => setCatalogSearch(event.target.value)} placeholder={t("Buscar productos por nombre o descripción...")}
+            aria-label={t("Buscar productos")} /></label>
+          <label className="catalog-select-label"><span>{t("Categoría")}</span>
+            <select value={catalogCategory} onChange={(event) => setCatalogCategory(event.target.value)}>
+              <option value="">{t("Todas las categorías")}</option>
+              {catalogCategories.map((category) => <option key={category} value={category}>{category}</option>)}
+            </select>
+          </label>
+          <label className="catalog-select-label"><span>{t("Disponibilidad")}</span>
+            <select value={catalogAvailability} onChange={(event) => setCatalogAvailability(event.target.value)}>
+              <option value="all">{t("Todos")}</option><option value="available">{t("Disponibles")}</option>
+              <option value="unavailable">{t("No disponibles")}</option>
+            </select>
+          </label>
+        </div>
+        {visibleProducts.length === 0 ? <div className="public-empty menu-admin-empty"><h3>{t("No encontramos productos")}</h3>
+          <p>{t("Prueba con otro término o cambia los filtros.")}</p></div> : <div className="menu-admin-grid">
+          {visibleProducts.map((product) => (
             <article className="menu-admin-card" key={product.id}>
               <div className="menu-admin-card-image">
                 {product.image_url ? (
@@ -288,7 +322,8 @@ export default function MenuPage() {
               </div>
             </article>
           ))}
-        </div>
+        </div>}
+        </>
       )}
     </section>
   );

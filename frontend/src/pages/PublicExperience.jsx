@@ -251,6 +251,15 @@ export default function PublicExperiencePage() {
 }
 
 function RestaurantDirectory({ restaurants, loading, hasError, prompt, onSelect }) {
+  const [search, setSearch] = useState("");
+  const [businessType, setBusinessType] = useState("");
+  const types = [...new Set(restaurants.map((item) => item.business_type).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const normalizedSearch = search.trim().toLocaleLowerCase();
+  const visibleRestaurants = restaurants.filter((restaurant) => {
+    const matchesSearch = !normalizedSearch || [restaurant.name, restaurant.description, restaurant.business_type]
+      .some((value) => String(value || "").toLocaleLowerCase().includes(normalizedSearch));
+    return matchesSearch && (!businessType || restaurant.business_type === businessType);
+  });
   return (
     <section className="public-directory">
       <div className="public-hero">
@@ -268,8 +277,20 @@ function RestaurantDirectory({ restaurants, loading, hasError, prompt, onSelect 
           <p>{t("Vuelve pronto para descubrir nuevos espacios.")}</p>
         </div>
       ) : (
-        <div className="restaurant-grid">
-          {restaurants.map((restaurant) => (
+        <>
+        <div className="catalog-toolbar" role="search">
+          <label className="catalog-search"><span aria-hidden="true">⌕</span><input type="search" value={search}
+            onChange={(event) => setSearch(event.target.value)} placeholder={t("Buscar restaurantes por nombre o tipo...")}
+            aria-label={t("Buscar restaurantes")} /></label>
+          <label className="catalog-select-label"><span>{t("Tipo de restaurante")}</span>
+            <select value={businessType} onChange={(event) => setBusinessType(event.target.value)}>
+              <option value="">{t("Todos los tipos")}</option>
+              {types.map((type) => <option key={type} value={type}>{type}</option>)}
+            </select>
+          </label>
+        </div>
+        {visibleRestaurants.length === 0 ? <div className="public-empty catalog-no-results"><h2>{t("No encontramos restaurantes")}</h2><p>{t("Prueba con otro nombre o cambia los filtros.")}</p></div> : <div className="restaurant-grid">
+          {visibleRestaurants.map((restaurant) => (
             <article className="restaurant-card" key={restaurant.id}>
               <div className="restaurant-card-cover">
                 {restaurant.logo_url ? (
@@ -289,7 +310,8 @@ function RestaurantDirectory({ restaurants, loading, hasError, prompt, onSelect 
               </div>
             </article>
           ))}
-        </div>
+        </div>}
+        </>
       )}
     </section>
   );
@@ -297,8 +319,12 @@ function RestaurantDirectory({ restaurants, loading, hasError, prompt, onSelect 
 
 function RestaurantMenu({ restaurant, menu, loading, hasError, cartCount, onAdd, onCart, onBack }) {
   const [category, setCategory] = useState("");
+  const [search, setSearch] = useState("");
   const categories = [...new Set(menu.map((product) => product.category).filter(Boolean))].sort();
-  const visible = category ? menu.filter((product) => product.category === category) : menu;
+  const normalizedSearch = search.trim().toLocaleLowerCase();
+  const visible = menu.filter((product) => (!category || product.category === category) &&
+    (!normalizedSearch || [product.name, product.description, product.category]
+      .some((value) => String(value || "").toLocaleLowerCase().includes(normalizedSearch))));
   return (
     <section className="public-menu">
       <button className="public-back" onClick={onBack}>
@@ -332,13 +358,18 @@ function RestaurantMenu({ restaurant, menu, loading, hasError, cartCount, onAdd,
         </div>
       ) : (
         <>
+        <div className="catalog-toolbar product-catalog-toolbar" role="search">
+          <label className="catalog-search"><span aria-hidden="true">⌕</span><input type="search" value={search}
+            onChange={(event) => setSearch(event.target.value)} placeholder={t("Buscar productos por nombre o descripción...")}
+            aria-label={t("Buscar productos")} /></label>
+        </div>
         {categories.length > 0 && <div className="category-filters" aria-label={t("Categorías")}>
           <button className={!category ? "active" : ""} aria-pressed={!category} onClick={() => setCategory("")}>{t("Todos")}</button>
           {categories.map((name) => <button key={name} className={category === name ? "active" : ""}
             aria-pressed={category === name}
             onClick={() => setCategory(name)}>{name}</button>)}
         </div>}
-        <div className="product-grid">
+        {visible.length === 0 ? <div className="public-empty catalog-no-results"><h2>{t("No encontramos productos")}</h2><p>{t("Prueba con otro término o selecciona otra categoría.")}</p></div> : <div className="product-grid">
           {visible.map((product) => (
             <article className="product-card" key={product.id}>
               <div className="product-card-icon">
@@ -361,7 +392,7 @@ function RestaurantMenu({ restaurant, menu, loading, hasError, cartCount, onAdd,
               </footer>
             </article>
           ))}
-        </div>
+        </div>}
         </>
       )}
     </section>

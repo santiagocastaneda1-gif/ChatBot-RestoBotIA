@@ -293,6 +293,19 @@ centralizes authenticated requests, unauthorized-session handling, and
 restaurant operations.
 
 
+
+### Cargar restaurantes y productos de demostración
+
+El proyecto incluye `supabase/demo/seed_restaurants.sql` con cuatro restaurantes ficticios y veinte productos de ejemplo, con descripciones, categorías, precios e imágenes. Los nombres incluyen `· Demo` para distinguirlos de los negocios reales.
+
+Para que aparezcan en el catálogo público desplegado:
+
+1. Abre el proyecto correcto en Supabase y entra a **SQL Editor**.
+2. Abre `supabase/demo/seed_restaurants.sql`, copia su contenido y ejecútalo.
+3. En RestoBot IA, abre `/explorar` y recarga la página. Deben aparecer La Esquina Burger, Pasta & Punto, Verde Vivo y Sazón de Casa.
+
+El script es idempotente: puede ejecutarse más de una vez sin duplicar los restaurantes ni sus productos demo. No crea usuarios, no cambia restaurantes reales y no genera pedidos ficticios. Requiere que estén aplicadas las migraciones existentes de imágenes, categorías y eliminación lógica de productos.
+
 ### Verifying human support locally
 
 1. Start the backend and frontend, then sign in to the public experience and

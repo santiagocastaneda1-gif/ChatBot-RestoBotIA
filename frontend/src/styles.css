@@ -3341,3 +3341,24 @@ button:active { transform: translateY(1px); }
   outline: 2px solid #f2a17a !important;
   outline-offset: 3px;
 }
+
+/* Búsqueda y filtros del catálogo público y del panel de productos. */
+.catalog-toolbar {
+  display: flex; align-items: end; flex-wrap: wrap; gap: .85rem; margin: 1.25rem 0 1.5rem;
+}
+.catalog-search {
+  display: flex; align-items: center; gap: .7rem; flex: 1 1 280px; min-height: 48px;
+  padding: 0 .95rem; border: 1px solid var(--line, #dfe6df); border-radius: 13px;
+  background: var(--surface, #fff); color: var(--ink-muted, #66736a);
+}
+.catalog-search > span { font-size: 1.45rem; line-height: 1; }
+.catalog-search input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ink, #203328); font: inherit; font-size: .9rem; }
+.catalog-search input::placeholder { color: var(--ink-muted, #89958c); }
+.catalog-search:focus-within { border-color: var(--accent, #1e4932); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #1e4932) 13%, transparent); }
+.catalog-select-label { display: grid; gap: .35rem; min-width: 175px; color: var(--ink-muted, #66736a); font-size: .72rem; font-weight: 700; }
+.catalog-select-label select { min-height: 48px; padding: 0 2.2rem 0 .85rem; border: 1px solid var(--line, #dfe6df); border-radius: 13px; background: var(--surface, #fff); color: var(--ink, #203328); font: inherit; }
+.catalog-no-results { margin: 1rem 0 2rem; }
+.product-catalog-toolbar { margin-bottom: .65rem; }
+.admin-catalog-toolbar { margin-top: 1.6rem; }
+@media (max-width: 640px) { .catalog-toolbar { align-items: stretch; } .catalog-search, .catalog-select-label { flex: 1 1 100%; min-width: 0; } }
+:root[data-theme="dark"] .catalog-search, :root[data-theme="dark"] .catalog-select-label select { background: var(--surface, #202d25); color: var(--ink, #f1f5f2); border-color: var(--line, #425448); }
