@@ -9,7 +9,7 @@ export default function PublicHeader({ cartCount }) {
     <header className="public-nav">
       <Link className="brand-lockup" to="/">
         <span className="brand-symbol">✦</span>
-        <span><strong>RestoBot</strong> <em>AI</em></span>
+        <span><strong>RestoBot</strong> <em>AI</em><small className="public-brand-caption"> · descubre y pide</small></span>
       </Link>
       <button className="public-nav-toggle" type="button" aria-expanded={open}
         aria-label={t(open ? "Cerrar navegación" : "Abrir navegación")}

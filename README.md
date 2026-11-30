@@ -1,4 +1,4 @@
-# RestoBot IA — Version 1.6
+# RestoBot IA — Version 1.7
 
 RestoBot IA is a restaurant operations platform designed to bring customer
 orders, menu management, team coordination, and human support into one clear
@@ -355,3 +355,11 @@ charge a card yet.
 The existing Supabase operational tables are preserved. The schema extension
 in `backend/supabase_schema.sql` adds restaurant ownership and the account
 tables required by the onboarding flow.
+
+
+## Version 1.7 — rediseño integral de la experiencia pública
+
+- Renovación visual de la página principal comercial, con navegación, hero, indicadores, secciones de características, planes y cierre visual.
+- Rediseño del portal de clientes: navegación, directorio de restaurantes, fichas, menú, productos, carrito, pago demostrativo y seguimiento.
+- Ajustes responsive para navegación móvil, rejillas y formularios.
+- Se conservan las rutas, llamadas API y flujos existentes; los cambios se concentran en presentación y estructura visual.
