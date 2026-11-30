@@ -45,7 +45,7 @@ export default function LandingPage({ onLogin, initialView = "landing" }) {
         <section className="plans-section" id="planes"><div className="section-intro centered"><div className="eyebrow">{t("PLANES TRANSPARENTES")}</div><h2>{t("Crece a tu ritmo.")}</h2><p>{t("Sin contratos largos. Empieza con una demo y cambia de plan cuando lo necesites.")}</p></div><div className="plans-grid">{plans.map((plan) => <Plan key={plan.name} plan={plan} onSelect={() => setView("setup")} />)}</div></section>
         <section className="closing-section"><div><span className="closing-icon">✦</span><h2>{t("Tu próximo cliente")}<br />{t("ya está esperando.")}</h2><p>{t("Haz que encontrarte, pedirte y volver sea la parte más fácil.")}</p><button className="primary-button light" onClick={() => setView("setup")}>{t("Crear mi restaurante")} <span>→</span></button></div><span className="closing-doodle">✳</span></section>
       </main>
-      <footer className="marketing-footer"><span className="brand-lockup"><span className="brand-symbol">✦</span><span><strong>RestoBot</strong> <em>AI</em></span></span><span>{t("© 2026 RestoBot AI · Hecho para restaurantes con ganas de crecer")}</span><span>{t("Supabase · Vercel · Seguro por diseño")}</span></footer>
+      <footer className="marketing-footer"><span>{t("© 2026 RestoBot AI · Hecho para restaurantes con ganas de crecer")}</span><span>{t("Supabase · Vercel · Seguro por diseño")}</span></footer>
     </div>
   );
 }

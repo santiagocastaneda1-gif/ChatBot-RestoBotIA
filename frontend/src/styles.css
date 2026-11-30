@@ -2779,3 +2779,113 @@ button:active { transform: translateY(1px); }
   .cart-item > strong { grid-column: 3; grid-row: 2; text-align: right; }
   .marketing-page > .marketing-footer { align-items: flex-start; }
 }
+
+/* =========================================================
+   RestoBot refinement — dashboard theme, image framing and motion
+   ========================================================= */
+.marketing-page > .marketing-footer {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding-inline: clamp(1.25rem, 5vw, 5rem);
+  box-sizing: border-box;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+}
+.marketing-footer > span:first-child { text-align: left; }
+.marketing-footer > span:last-child { text-align: right; }
+
+/* The dashboard now follows the same theme tokens as the rest of the app. */
+:root[data-theme="dark"] .dashboard-page { color: var(--ink); }
+:root[data-theme="dark"] .dashboard-section-top h2,
+:root[data-theme="dark"] .panel-heading h2,
+:root[data-theme="dark"] .operation-highlight > div:last-child strong,
+:root[data-theme="dark"] .dashboard-blank strong { color: var(--ink); }
+:root[data-theme="dark"] .dashboard-updated,
+:root[data-theme="dark"] .metric-detail,
+:root[data-theme="dark"] .dashboard-blank p,
+:root[data-theme="dark"] .operation-foot small { color: var(--ink-muted); }
+:root[data-theme="dark"] .dashboard-panel,
+:root[data-theme="dark"] .metric-card { background: var(--surface); border-color: var(--line); box-shadow: var(--shadow); }
+:root[data-theme="dark"] .panel-icon,
+:root[data-theme="dark"] .status-track { background: var(--surface-raised); color: var(--ink-muted); }
+:root[data-theme="dark"] .status-analytic-label { color: var(--ink-muted); }
+:root[data-theme="dark"] .status-analytic-label strong { color: var(--ink); }
+:root[data-theme="dark"] .operation-divider { background: var(--line); }
+:root[data-theme="dark"] .operation-foot { color: #a9d8b6; }
+:root[data-theme="dark"] .dashboard-error h2 { color: var(--ink); }
+
+/* Show complete restaurant/product photos instead of cropping into them. */
+.restaurant-card-cover img,
+.product-card-icon img {
+  object-fit: contain !important;
+  object-position: center;
+  padding: 1rem;
+  box-sizing: border-box;
+  transform: none !important;
+}
+.restaurant-card-cover { background-color: #f0f2ec; }
+.product-card-icon { background-color: #f4f1e9; }
+:root[data-theme="dark"] .restaurant-card-cover,
+:root[data-theme="dark"] .product-card-icon { background-color: #26332b; }
+
+/* Subtle entrance and interaction motion across the landing/dashboard views. */
+@keyframes rb-fade-up {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes rb-soft-pop {
+  0% { opacity: 0; transform: scale(.975); }
+  100% { opacity: 1; transform: scale(1); }
+}
+.marketing-page > main > section,
+.dashboard-page > .dashboard-welcome,
+.dashboard-page > .dashboard-section-top,
+.dashboard-page > .dashboard-metrics,
+.dashboard-page > .dashboard-lower-grid {
+  animation: rb-fade-up .58s cubic-bezier(.2,.7,.2,1) both;
+}
+.marketing-page > main > section:nth-child(2) { animation-delay: .06s; }
+.marketing-page > main > section:nth-child(3) { animation-delay: .1s; }
+.marketing-page > main > section:nth-child(4) { animation-delay: .14s; }
+.marketing-page > main > section:nth-child(5) { animation-delay: .18s; }
+.marketing-page > main > section:nth-child(6) { animation-delay: .22s; }
+.marketing-page > main > section:nth-child(7) { animation-delay: .26s; }
+.dashboard-page > .dashboard-section-top { animation-delay: .07s; }
+.dashboard-page > .dashboard-metrics { animation-delay: .13s; }
+.dashboard-page > .dashboard-lower-grid { animation-delay: .2s; }
+.dashboard-page .metric-card,
+.dashboard-page .dashboard-panel,
+.restaurant-card,
+.product-card,
+.plan-card,
+.feature-card,
+.steps-list > * {
+  transition: transform .24s ease, box-shadow .24s ease, border-color .24s ease, background-color .24s ease;
+}
+.restaurant-card:hover,
+.product-card:hover,
+.plan-card:hover,
+.feature-card:hover,
+.steps-list > *:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 18px 42px rgba(24, 48, 32, .12);
+}
+.dashboard-panel:hover { border-color: color-mix(in srgb, var(--accent) 28%, var(--line)); }
+.primary-button, .secondary-button, .restaurant-card-link,
+.category-filters button, .quantity-control button, .chat-fab {
+  transition: transform .2s ease, box-shadow .2s ease, background-color .2s ease, color .2s ease, border-color .2s ease;
+}
+.primary-button:hover, .restaurant-card-link:hover, .chat-fab:hover { transform: translateY(-2px); }
+.primary-button:active, .secondary-button:active, .restaurant-card-link:active { transform: translateY(0) scale(.985); }
+@media (max-width: 800px) {
+  .marketing-page > .marketing-footer { width: 100%; padding-inline: 1.2rem; }
+}
+@media (max-width: 560px) {
+  .marketing-page > .marketing-footer { flex-direction: column; align-items: flex-start; }
+  .marketing-footer > span:last-child { text-align: left; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
