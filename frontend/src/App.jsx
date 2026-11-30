@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { getSession, clearSession } from "./auth.js";
+import PublicHeader from "./components/PublicHeader.jsx";
 import LandingPage from "./pages/Landing.jsx";
 import DashboardPage from "./pages/Dashboard.jsx";
 import OrdersPage from "./pages/Orders.jsx";
