@@ -2954,3 +2954,63 @@ button:active { transform: translateY(1px); }
   .marketing-login-link { font-size: .68rem; }
   .marketing-nav .nav-cta { padding-inline: .7rem; font-size: .66rem; }
 }
+
+/* Final fixes: restaurant workspace header follows the active theme. */
+.content > .workspace-bar {
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 18px 22px;
+  box-shadow: var(--shadow);
+  transition: background-color .22s ease, border-color .22s ease, color .22s ease, box-shadow .22s ease;
+}
+:root[data-theme="dark"] .content > .workspace-bar {
+  background: #202a23;
+  border-color: #3b4b40;
+  color: #edf4ee;
+}
+:root[data-theme="dark"] .content > .workspace-bar .workspace-bar strong,
+:root[data-theme="dark"] .content > .workspace-bar strong { color: #f0f5f0 !important; }
+:root[data-theme="dark"] .content > .workspace-bar .workspace-kicker { color: #a8c7b1; }
+:root[data-theme="dark"] .content > .workspace-bar .workspace-status {
+  background: #243d2d;
+  border-color: #365b42;
+  color: #a9dfb8;
+}
+:root[data-theme="dark"] .content > .workspace-bar .language-button,
+:root[data-theme="dark"] .content > .workspace-bar .theme-button {
+  color: #e8f0e9;
+  background: #2c3930;
+  border-color: #46564a;
+}
+.content > .workspace-bar .language-button,
+.content > .workspace-bar .theme-button { transition: background-color .2s ease, color .2s ease, border-color .2s ease; }
+
+/* Mobile login is a real secondary action, visually distinct from sign-up. */
+@media (max-width: 800px) {
+  .marketing-nav-actions .marketing-login-link {
+    display: inline-flex !important;
+    min-height: 42px;
+    padding: 0 .9rem;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #d6dfd7;
+    border-radius: 999px;
+    background: #fff;
+    color: #244632 !important;
+    font-size: .76rem;
+    font-weight: 750;
+    line-height: 1;
+    text-decoration: none;
+    box-shadow: 0 2px 7px rgba(28,55,37,.07);
+    transition: background-color .18s ease, border-color .18s ease, transform .18s ease;
+  }
+  .marketing-nav-actions .marketing-login-link:active { transform: translateY(1px); }
+  :root[data-theme="dark"] .marketing-nav-actions .marketing-login-link {
+    background: #26352b;
+    border-color: #506354;
+    color: #edf5ee !important;
+    box-shadow: none;
+  }
+}
