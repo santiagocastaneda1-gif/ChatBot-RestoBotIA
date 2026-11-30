@@ -1,0 +1,23 @@
+RestoBot IA - Política de tratamiento de datos personales
+
+Cambios incluidos:
+- Nueva página pública: /politica-tratamiento-datos.
+- Acceso desde el encabezado público, el selector de experiencia y el pie de página del sitio comercial.
+- Enlace a la política durante el registro del restaurante.
+- El registro ahora exige que la persona marque expresamente la casilla de lectura/aceptación antes de crear la cuenta.
+- Estilos adaptables a escritorio, móvil y modo oscuro.
+
+IMPORTANTE ANTES DE PRODUCCIÓN:
+El texto es una base informativa adaptada a los datos y funciones identificados en el código del proyecto. No constituye certificación de cumplimiento legal. Antes de publicar como política definitiva, completar la identificación legal del responsable (razón social, NIT y domicilio), el correo y dirección para consultas/reclamos, validar los encargados y proveedores realmente activos, fijar plazos de conservación y formalizar los procedimientos de autorización, atención de derechos y supresión. Revisar también la relación jurídica entre el operador de RestoBot IA y cada restaurante responsable de los datos de sus clientes.
+
+Para ejecutar:
+  cd frontend
+  npm ci
+  npm run dev
+
+Para compilar:
+  cd frontend
+  npm ci
+  npm run build
+
+No se modificaron backend, base de datos ni migraciones.

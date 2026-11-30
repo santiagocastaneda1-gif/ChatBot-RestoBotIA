@@ -23,6 +23,7 @@ export default function PublicHeader({ cartCount }) {
         <Link to="/explorar?vista=menu">{t("Menú")}</Link>
         <Link to="/explorar?vista=cart">{t("Carrito")}{cartCount != null ? ` (${cartCount})` : ""}</Link>
         <Link to="/pedido">{t("Mis pedidos")}</Link>
+        <Link to="/politica-tratamiento-datos">{t("Privacidad")}</Link>
         <Link to="/explorar?vista=chat">{t("Asistente")}</Link>
         <Link className="public-admin-link" to="/login">{t("Soy restaurante")}</Link>
       </nav>

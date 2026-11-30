@@ -12,6 +12,7 @@ import ExperienceChooserPage from "./pages/ExperienceChooser.jsx";
 import { deleteAccount } from "./api.js";
 import RestaurantSettingsPage from "./pages/RestaurantSettings.jsx";
 import PreferenceControls from "./components/PreferenceControls.jsx";
+import PrivacyPolicyPage from "./pages/PrivacyPolicy.jsx";
 import { t, usePreferences } from "./preferences.js";
 
 const ALL_TABS = {
@@ -31,6 +32,9 @@ export default function App() {
   const { pathname: path } = useLocation();
   const navigate = useNavigate();
 
+  if (path === "/politica-tratamiento-datos") {
+    return <PrivacyPolicyPage />;
+  }
   if (path.startsWith("/explorar") || path.startsWith("/pedido")) {
     return <PublicExperiencePage />;
   }

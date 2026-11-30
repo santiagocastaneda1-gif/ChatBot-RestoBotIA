@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { t, usePreferences } from "../preferences.js";
 
 export default function ExperienceChooserPage() {
@@ -62,6 +62,7 @@ export default function ExperienceChooserPage() {
 
       <footer className="chooser-footer">
         <span>© 2026 RestoBot AI</span>
+        <Link to="/politica-tratamiento-datos">Política de tratamiento de datos</Link>
         <span>{t("Una mejor experiencia empieza aquí.")}</span>
         <span><i /> {t("Simple · Cercano · Inteligente")}</span>
       </footer>
