@@ -92,6 +92,23 @@ class OrderFlowTests(unittest.TestCase):
             "restaurant_id": 2, "message": "estado de mi pedido", "tracking_token": self.token,
         }).json()["reply"])
 
+    def test_public_order_is_listed_only_for_its_restaurant(self):
+        created = self.create()
+        listed = self.client.get("/orders")
+        self.assertEqual(listed.status_code, 200, listed.text)
+        self.assertEqual([order["id"] for order in listed.json()], [created["id"]])
+        self.assertEqual(listed.json()[0]["restaurant_id"], 1)
+        self.assertEqual(listed.json()[0]["items"][0]["product_name"], "Plato")
+
+        self.owner.restaurant_id = 2
+        other_restaurant_orders = self.client.get("/orders")
+        self.assertEqual(other_restaurant_orders.status_code, 200, other_restaurant_orders.text)
+        self.assertEqual(other_restaurant_orders.json(), [])
+
+        self.owner.restaurant_id = None
+        unlinked_account = self.client.get("/orders")
+        self.assertEqual(unlinked_account.status_code, 403)
+
     def test_automatic_catchup_and_history(self):
         order = self.create()
         self.assertEqual(self.client.post("/orders/payment", headers={"X-Order-Token": self.token}, json={

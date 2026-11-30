@@ -100,7 +100,11 @@ export default function OrdersPage({ userRole }) {
         </div>
       )}
       {notice && <p className="success-notice" role="status">{notice}</p>}
-      {loading ? <div className="public-loading">{t("Cargando pedidos...")}</div> : visible.length === 0 ? (
+      {error ? <div className="public-error" role="alert">
+        <strong>{t("No se pudieron cargar los pedidos")}</strong>
+        <p>{error}</p>
+        <p>{t("Comprueba la conexión con el servidor y que la cuenta tenga un restaurante asociado. Se volverá a intentar automáticamente.")}</p>
+      </div> : loading ? <div className="public-loading">{t("Cargando pedidos...")}</div> : visible.length === 0 ? (
         <div className="public-empty"><h3>{t("No hay pedidos en esta sección")}</h3><p>{t("Los nuevos pedidos aparecerán aquí.")}</p></div>
       ) : (
         <div className="orders-list">

@@ -207,6 +207,8 @@ def archived_order_ids(db: Session, user: db_models.UserDB):
 @router.get("", dependencies=[Depends(get_current_user)])
 def list_orders(user: db_models.UserDB = Depends(get_current_user), db: Session = Depends(get_db)):
     """Usado por el panel admin (RF04) para ver los pedidos entrantes."""
+    if user.restaurant_id is None:
+        raise HTTPException(status_code=403, detail="La cuenta no está asociada a un restaurante")
     archived_ids = archived_order_ids(db, user)
     result = db.query(db_models.OrderDB).filter(
         db_models.OrderDB.restaurant_id == user.restaurant_id,
