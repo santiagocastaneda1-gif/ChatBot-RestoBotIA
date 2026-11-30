@@ -2889,3 +2889,68 @@ button:active { transform: translateY(1px); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+
+/* Correcciones específicas solicitadas: navegación de planes e imágenes públicas */
+.marketing-nav {
+  justify-content: space-between;
+}
+.marketing-nav > nav {
+  flex: 1 1 auto;
+  margin: 0;
+}
+.marketing-nav-actions {
+  flex: 0 0 auto;
+}
+
+/* Las imágenes conservan su proporción y se muestran completas dentro de la tarjeta. */
+.restaurant-card-cover,
+.product-card-icon {
+  display: grid !important;
+  place-items: center !important;
+  overflow: hidden;
+}
+.restaurant-card-cover img,
+.product-card-icon img {
+  display: block;
+  width: auto !important;
+  height: auto !important;
+  max-width: calc(100% - 2rem) !important;
+  max-height: calc(100% - 2rem) !important;
+  object-fit: contain !important;
+  object-position: center center !important;
+  padding: 0 !important;
+  margin: auto;
+  transform: none !important;
+}
+
+@media (max-width: 800px) {
+  /* En móvil deben permanecer visibles las dos acciones de acceso. */
+  .marketing-nav-actions {
+    display: flex !important;
+    align-items: center;
+    gap: .65rem;
+    margin-left: auto;
+  }
+  .marketing-login-link {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    white-space: nowrap;
+    font-size: .76rem;
+  }
+  .marketing-nav .nav-cta {
+    min-height: 40px;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 420px) {
+  .marketing-nav {
+    gap: .5rem;
+    padding-inline: .7rem;
+  }
+  .marketing-nav-actions { gap: .45rem; }
+  .marketing-login-link { font-size: .68rem; }
+  .marketing-nav .nav-cta { padding-inline: .7rem; font-size: .66rem; }
+}

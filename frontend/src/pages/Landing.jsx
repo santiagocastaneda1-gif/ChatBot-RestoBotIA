@@ -29,7 +29,6 @@ export default function LandingPage({ onLogin, initialView = "landing" }) {
   return (
     <div className="marketing-page">
       <header className="marketing-nav">
-        <Link className="brand-lockup" to="/" aria-label="RestoBot AI inicio"><span className="brand-symbol">✦</span><span><strong>RestoBot</strong> <em>AI</em></span></Link>
         <nav><a href="#como-funciona">{t("Cómo funciona")}</a><a href="#planes">{t("Planes")}</a><a href="#confianza">{t("Por qué RestoBot AI")}</a></nav>
         <div className="marketing-nav-actions"><Link className="marketing-login-link" to="/login">{t("Iniciar sesión")}</Link><button className="primary-button nav-cta" onClick={() => setView("setup")}>{t("Crear cuenta")} <span>→</span></button></div>
       </header>
