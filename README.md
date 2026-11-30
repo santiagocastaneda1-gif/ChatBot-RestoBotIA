@@ -363,3 +363,13 @@ tables required by the onboarding flow.
 - Rediseño del portal de clientes: navegación, directorio de restaurantes, fichas, menú, productos, carrito, pago demostrativo y seguimiento.
 - Ajustes responsive para navegación móvil, rejillas y formularios.
 - Se conservan las rutas, llamadas API y flujos existentes; los cambios se concentran en presentación y estructura visual.
+
+## Version 2.0 — renovación visual integral
+
+- La ruta raíz (`/`) ahora presenta la página comercial completa de RestoBot AI, en lugar de abrir directamente el selector de experiencia.
+- El selector de experiencia se conserva como ruta secundaria (`/acceso` o `/elegir-experiencia`).
+- Se renovó la composición de la página de descubrimiento de restaurantes con un hero editorial, bloque destacado, encabezado de catálogo y tarjetas adaptables.
+- Se unificó la dirección visual pública: verde bosque, coral, fondos cálidos, bordes suaves, navegación translúcida y estados interactivos.
+- Se conservaron las llamadas al backend, el flujo de menú, carrito, pedidos, seguimiento y asistente.
+- No requiere migraciones de base de datos ni nuevas claves de servicios externos.
+
