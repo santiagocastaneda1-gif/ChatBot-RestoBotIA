@@ -3505,3 +3505,30 @@ button:active { transform: translateY(1px); }
 .policy-modal-close { flex: 0 0 auto; width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 50%; color: var(--ink); background: transparent; font-size: 1.5rem; cursor: pointer; }
 .policy-modal-frame { flex: 1; width: 100%; min-height: 0; border: 0; background: var(--bg, #fff); }
 @media (max-width: 640px) { .policy-modal-backdrop { padding: 0; }.policy-modal { width: 100%; height: 100dvh; border-radius: 0; }.policy-modal-header { padding: .85rem 1rem; }.policy-modal-header h3 { max-width: 260px; font-size: .9rem; } }
+
+/* Ajuste puntual: botones de navegación del registro de restaurante */
+.onboarding-form .form-row {
+  align-items: center;
+}
+.onboarding-form .form-row > .secondary-button {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 104px;
+  min-height: 42px;
+  height: 42px;
+  padding: .6rem 1rem;
+  line-height: 1.2;
+  align-self: center;
+}
+.onboarding-form .form-row > .form-next {
+  flex: 0 0 auto;
+  min-height: 42px;
+  margin-top: 0;
+  padding: .6rem 1rem;
+  line-height: 1.2;
+}
+@media (max-width: 480px) {
+  .onboarding-form .form-row { gap: .55rem; }
+  .onboarding-form .form-row > .secondary-button,
+  .onboarding-form .form-row > .form-next { min-height: 42px; }
+}
