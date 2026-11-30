@@ -1,3 +1,4 @@
+import { formatMoney } from "../utils/money.js";
 import { t } from "../preferences.js";
 import { useEffect, useRef, useState } from "react";
 import { getMenu, createProduct, updateProduct, deleteProduct } from "../api.js";
@@ -268,7 +269,7 @@ export default function MenuPage() {
                 <h3>{product.name}</h3>
                 {product.category && <small>{product.category}</small>}
                 <p>{product.description || t("Sin descripción")}</p>
-                <strong>${Number(product.price).toFixed(2)}</strong>
+                <strong>{formatMoney(product.price)}</strong>
                 <div className="menu-admin-actions">
                   <button
                     type="button"

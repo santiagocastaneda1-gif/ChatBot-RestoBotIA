@@ -1,9 +1,10 @@
+import { formatMoney } from "../utils/money.js";
 export default function OrderCard({ order, statuses, onStatusChange }) {
   return (
     <div className="order-card">
       <div className="order-card-header">
         <strong>Pedido #{order.id}</strong>
-        <span>${order.total?.toFixed(2)}</span>
+        <span>{formatMoney(order.total)}</span>
       </div>
       <p>📞 {order.customer_phone}</p>
       <p>📍 {order.delivery_address}</p>

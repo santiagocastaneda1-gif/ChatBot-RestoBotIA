@@ -1,3 +1,4 @@
+import { formatMoney } from "../utils/money.js";
 import { t } from "../preferences.js";
 import { useEffect, useRef, useState } from "react";
 import { archiveOrderHistory, getOrders } from "../api.js";
@@ -121,14 +122,14 @@ export default function OrdersPage({ userRole }) {
               <header>
                 <div><small>{t("PEDIDO")}</small><h3>#{order.id}</h3></div>
                 <span className="order-status">{t(LABELS[order.status] || order.status)}</span>
-                <strong>${Number(order.total).toFixed(2)}</strong>
+                <strong>{formatMoney(order.total)}</strong>
               </header>
               <p>{order.customer_phone} · {order.delivery_address}</p>
               {order.notes && <p>{t("Nota")}: {order.notes}</p>}
               <ul>{order.items.map((item, index) => (
                 <li key={`${item.product_id}-${index}`}>
                   <span>{item.quantity} × {item.product_name}</span>
-                  {item.unit_price != null && <span>${(item.quantity * item.unit_price).toFixed(2)}</span>}
+                  {item.unit_price != null && <span>{formatMoney(item.quantity * item.unit_price)}</span>}
                 </li>
               ))}</ul>
               <details>

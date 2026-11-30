@@ -1,3 +1,4 @@
+import { formatMoney } from "../utils/money.js";
 import { t } from "../preferences.js";
 import { useEffect, useMemo, useState } from "react";
 import { getStats } from "../api.js";
@@ -61,9 +62,9 @@ export default function DashboardPage() {
       </div>
       <div className="stats-grid dashboard-metrics">
         <MetricCard icon="▤" tone="orange" label={t("Pedidos de hoy")} value={stats.orders_today} detail={t("Actividad del día")} />
-        <MetricCard icon="$" tone="green" label={t("Ingresos de hoy")} value={`$${Number(stats.revenue_today || 0).toFixed(2)}`} detail={t("Ventas registradas hoy")} />
+        <MetricCard icon="$" tone="green" label={t("Ingresos de hoy")} value={formatMoney(stats.revenue_today)} detail={t("Ventas registradas hoy")} />
         <MetricCard icon="◷" tone="blue" label={t("Pedidos totales")} value={stats.orders_total} detail={t("Historial del restaurante")} />
-        <MetricCard icon="↗" tone="violet" label={t("Ingresos totales")} value={`$${Number(stats.revenue_total || 0).toFixed(2)}`} detail={t("Ingresos acumulados")} />
+        <MetricCard icon="↗" tone="violet" label={t("Ingresos totales")} value={formatMoney(stats.revenue_total)} detail={t("Ingresos acumulados")} />
       </div>
 
       <div className="dashboard-lower-grid">

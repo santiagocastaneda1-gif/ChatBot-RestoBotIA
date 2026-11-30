@@ -15,8 +15,9 @@ import {
 import PublicHeader from "../components/PublicHeader.jsx";
 import { t, usePreferences } from "../preferences.js";
 import { getPublicView, publicViewPath } from "../publicNavigation.js";
+import { formatMoney } from "../utils/money.js";
 
-const money = (value) => `$${Number(value || 0).toFixed(2)}`;
+const money = formatMoney;
 const PUBLIC_STORAGE = "restobot_public_orders_v1";
 const CART_PREFIX = "restobot_cart_";
 const ASSISTANT_INTRO_KEY = "restobot_assistant_intro_seen";
