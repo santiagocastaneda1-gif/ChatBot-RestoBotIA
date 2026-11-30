@@ -3168,3 +3168,117 @@ button:active { transform: translateY(1px); }
   .workspace-bar,.chat-panel,.modal) {
   transition: background-color .22s ease,color .22s ease,border-color .22s ease,box-shadow .22s ease;
 }
+
+/* =========================================================
+   DARK MODE — semantic surfaces and readable controls
+   Avoid forcing white text on light badges or white controls.
+   ========================================================= */
+:root {
+  --surface-raised: #f7f9f6;
+  --surface-soft: #edf1eb;
+  --control-bg: #ffffff;
+  --control-ink: #1b211d;
+  --positive-bg: #e8f3e9;
+  --positive-ink: #285b37;
+  --warning-bg: #fff2df;
+  --warning-ink: #79501e;
+  --danger-bg: #fbeaec;
+  --danger-ink: #8d303b;
+}
+:root[data-theme="dark"] {
+  --surface-raised: #26332b;
+  --surface-soft: #202b24;
+  --control-bg: #202b24;
+  --control-ink: #f1f6f2;
+  --positive-bg: #203b2b;
+  --positive-ink: #c2f0ce;
+  --warning-bg: #45351f;
+  --warning-ink: #ffdda5;
+  --danger-bg: #48272b;
+  --danger-ink: #ffd9dc;
+}
+:root[data-theme="dark"] :is(
+  .popular-tag,.demo-badge,.restaurant-open-label,.order-status,
+  .preview-status,.status-badge,.status-pill,.badge,.tag,.pill,
+  .category-chip,.filter-chip,.order-filters button,
+  .category-filters button,.experience-card-eyebrow,.visual-label,
+  .stat-label,.metric-label,.eyebrow,.form-progress,
+  .handoff-status,.delivery-status,.payment-status
+) {
+  background-color: var(--surface-raised);
+  color: var(--ink) !important;
+  border-color: var(--line);
+}
+:root[data-theme="dark"] :is(
+  .workspace-status,.settings-success,.success-notice,.success-card,
+  .delivery-confirmed,.workspace-live,.status-positive,.restaurant-open-label,
+  .order-status.delivered,.order-status.completed
+) {
+  background-color: var(--positive-bg) !important;
+  color: var(--positive-ink) !important;
+  border-color: #426c50;
+}
+:root[data-theme="dark"] :is(.warning,.warning-badge,.status-warning,.order-status.pending) {
+  background-color: var(--warning-bg) !important;
+  color: var(--warning-ink) !important;
+  border-color: #70552c;
+}
+:root[data-theme="dark"] :is(.error,.error-message,.public-error,.public-error-inline,.status-danger) {
+  background-color: var(--danger-bg) !important;
+  color: var(--danger-ink) !important;
+  border-color: #78464c;
+}
+/* Controls have their own foreground/background pair in both themes. */
+:root[data-theme="dark"] :is(
+  button:not(.primary-button):not(.nav-cta):not(.chat-fab),
+  .secondary-button,.icon-button,.filter-button,
+  .quantity-control button,.language-button,.theme-button,
+  .menu-admin-actions button,.payment-methods button,
+  .public-nav-toggle,.order-filters button:not(.active)
+) {
+  background-color: var(--surface-raised);
+  color: var(--ink) !important;
+  border-color: var(--line);
+}
+:root[data-theme="dark"] :is(
+  input:not([type="checkbox"]):not([type="radio"]),textarea,select,
+  .order-history-select,.saved-order-select
+) {
+  background-color: var(--control-bg) !important;
+  color: var(--control-ink) !important;
+  border-color: var(--line) !important;
+  accent-color: var(--accent);
+}
+:root[data-theme="dark"] option { background: var(--surface); color: var(--ink); }
+:root[data-theme="dark"] :is(input[type="checkbox"],input[type="radio"]) { accent-color: var(--accent); }
+:root[data-theme="dark"] :is(.check-label,.check-label span,.field-label,.form-label) { color: var(--ink); }
+:root[data-theme="dark"] :is(.primary-button,.nav-cta,.login-form > button,
+  .product-card footer button,.chat-fab,.chat-intro-action,.chat-panel form button,
+  .sidebar-nav button.active,.order-filters button.active) {
+  background-color: #a94724 !important;
+  color: #ffffff !important;
+  border-color: #cf7048 !important;
+}
+:root[data-theme="dark"] :is(.primary-button,.nav-cta,.login-form > button,
+  .product-card footer button,.chat-fab,.chat-intro-action,.chat-panel form button,
+  .sidebar-nav button.active,.order-filters button.active) * { color: inherit !important; }
+/* Keep labels nested inside colored badges in the badge's own contrast system. */
+:root[data-theme="dark"] :is(.popular-tag,.demo-badge,.restaurant-open-label,
+  .order-status,.preview-status,.status-badge,.status-pill,.badge,.tag,.pill,
+  .category-chip,.filter-chip,.workspace-status,.settings-success,
+  .success-notice,.success-card,.delivery-confirmed,.workspace-live,
+  .status-positive,.warning,.warning-badge,.status-warning,.error,
+  .error-message,.public-error,.public-error-inline,.status-danger) * {
+  color: inherit !important;
+}
+:root[data-theme="dark"] :is(.metric-icon,.panel-icon,.experience-card-visual,
+  .restaurant-card-cover,.product-card-icon,.logo-preview,.product-photo-upload) {
+  background-color: var(--surface-raised);
+  border-color: var(--line);
+}
+:root[data-theme="dark"] :is(.table-wrap,.data-table,.table-wrap table) { background: var(--surface); color: var(--ink); }
+:root[data-theme="dark"] :is(th,td) { color: var(--ink); border-color: var(--line); }
+:root[data-theme="dark"] :is(.modal,.dialog,.popover,.dropdown-menu,.account-modal) {
+  background: var(--surface); color: var(--ink); border-color: var(--line);
+}
+:root[data-theme="dark"] :is(.modal,.dialog,.popover,.dropdown-menu,.account-modal) :is(h1,h2,h3,p,label,span,strong) { color: inherit; }
