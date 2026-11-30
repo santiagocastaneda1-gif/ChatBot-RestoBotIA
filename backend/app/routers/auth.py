@@ -20,6 +20,16 @@ def register(
     db: Session = Depends(get_db),
 ):
     """Create the public restaurant profile for an existing Supabase user."""
+    user_metadata = supabase_user.get("user_metadata") or {}
+    if (
+        payload.accepted_policy is not True
+        or user_metadata.get("accepted_policy") is not True
+        or user_metadata.get("policy_version") != payload.policy_version
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Debes aceptar la política de tratamiento de datos personales para crear la cuenta.",
+        )
     auth_user_id = supabase_user["id"]
     existing = db.query(db_models.UserDB).filter_by(auth_user_id=auth_user_id).first()
     if existing:

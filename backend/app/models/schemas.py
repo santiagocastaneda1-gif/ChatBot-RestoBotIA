@@ -99,6 +99,8 @@ class RestaurantRegistration(BaseModel):
     owner: str = Field(min_length=2, max_length=120)
     email: str = Field(min_length=5, max_length=255)
     plan: str = Field(default="Crecimiento", min_length=2, max_length=40)
+    accepted_policy: bool = False
+    policy_version: str = Field(default="1.0", min_length=1, max_length=20)
 
 
 class RestaurantSettingsUpdate(BaseModel):
