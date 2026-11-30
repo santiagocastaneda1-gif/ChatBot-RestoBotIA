@@ -3014,3 +3014,157 @@ button:active { transform: translateY(1px); }
     box-shadow: none;
   }
 }
+
+/* =========================================================
+   RestoBot — auditoría integral de modo oscuro (v1.7)
+   Centraliza contraste y superficies para todas las vistas.
+   ========================================================= */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111915;
+  --surface: #1b2620;
+  --surface-raised: #243129;
+  --ink: #f1f6f2;
+  --ink-muted: #b5c2b9;
+  --line: #3a4a40;
+  --accent: #ffad82;
+  --accent-soft: #493326;
+  --success: #a6ddb5;
+  --alert: #ff9da5;
+  --shadow: 0 8px 28px rgba(0,0,0,.28);
+  --shadow-hover: 0 14px 38px rgba(0,0,0,.38);
+}
+:root[data-theme="dark"] body,
+:root[data-theme="dark"] #root,
+:root[data-theme="dark"] .shell,
+:root[data-theme="dark"] .content,
+:root[data-theme="dark"] main,
+:root[data-theme="dark"] .dashboard-page,
+:root[data-theme="dark"] .public-experience,
+:root[data-theme="dark"] .public-directory,
+:root[data-theme="dark"] .public-menu,
+:root[data-theme="dark"] .marketing-page,
+:root[data-theme="dark"] .login-screen,
+:root[data-theme="dark"] .login-panel,
+:root[data-theme="dark"] .onboarding-screen,
+:root[data-theme="dark"] .experience-chooser {
+  background-color: var(--bg);
+  color: var(--ink);
+}
+:root[data-theme="dark"] :is(
+  .dashboard-panel,.metric-card,.dashboard-preview,.preview-card,.metric,
+  .restaurant-card,.product-card,.checkout-card,.tracking-card,.cart-panel,
+  .cart-summary,.cart-item,.chat-panel,.chat-messages,.account-modal,
+  .menu-admin-card,.menu-admin-form,.restaurant-settings-form,.settings-card,
+  .handoff-card,.handoff-inbox,.handoff-thread,.ticket,.order-card,.order-result,
+  .plan-card,.feature-card,.experience-card,.stat-card,.status-panel,
+  .payment-card,.payment-summary,.simulation-map,.public-menu-heading,
+  .public-hero,.empty-state,.modal,.dialog,.popover,.dropdown-menu,
+  .table-wrap,.data-table,.form-card
+) {
+  background-color: var(--surface);
+  color: var(--ink);
+  border-color: var(--line);
+}
+:root[data-theme="dark"] :is(
+  h1,h2,h3,h4,h5,h6,p,span,label,small,strong,b,legend,dt,dd,
+  .dashboard-section-top,.dashboard-welcome-copy,.dashboard-updated,
+  .metric-detail,.metric-label,.stat-label,.section-heading,
+  .panel-heading,.card-heading,.workspace-bar,.workspace-kicker,
+  .sidebar-heading,.sidebar-subtitle,.restaurant-card-title-row,
+  .product-card-title-row,.public-brand-caption,.public-menu-brand,
+  .tracking-result-heading,.order-card-header,.handoff-inbox-title,
+  .handoff-thread-header,.visual-label,.steps-heading
+) { color: var(--ink); }
+:root[data-theme="dark"] :is(
+  .dashboard-updated,.metric-detail,.dashboard-blank p,.operation-foot small,
+  .stat-label,.workspace-kicker,.sidebar-subtitle,.public-brand-caption,
+  .restaurant-card-description,.product-card-description,.muted,
+  .text-muted,.form-hint,.helper-text,.field-hint,.empty-state p,
+  .preview-caption,.chat-timestamp,.order-meta,.menu-item-description
+) { color: var(--ink-muted) !important; }
+/* Los verdes oscuros del tema claro no deben sobrevivir como texto en dark. */
+:root[data-theme="dark"] :is(
+  .dashboard-page,.dashboard-panel,.metric-card,.workspace-bar,.content,
+  .public-experience,.public-directory,.public-menu,.cart-panel,
+  .restaurant-card,.product-card,.checkout-card,.tracking-card,
+  .settings-card,.menu-admin-card,.handoff-card,.order-card
+) :is(a:not(.primary-button),button:not(.primary-button),.status-analytic-label,
+  .operation-foot,.operation-highlight,.metric-card .stat-value,
+  .panel-heading h2,.dashboard-section-top h2) { color: var(--ink); }
+:root[data-theme="dark"] :is(a:hover, .text-link) { color: #ffd0b5; }
+:root[data-theme="dark"] :is(input:not([type="checkbox"]):not([type="radio"]),textarea,select) {
+  background: #111a15 !important;
+  color: #f1f6f2 !important;
+  border-color: #46584c !important;
+}
+:root[data-theme="dark"] input::placeholder,
+:root[data-theme="dark"] textarea::placeholder { color: #9eaea3 !important; opacity: 1; }
+:root[data-theme="dark"] :is(button,.secondary-button,.icon-button,.filter-button,
+  .category-filters button,.quantity-control button,.language-button,.theme-button,
+  .public-nav-toggle,.menu-admin-actions button,.payment-methods button) {
+  color: var(--ink);
+  border-color: var(--line);
+}
+:root[data-theme="dark"] :is(.primary-button,.nav-cta,.login-form > button,
+  .product-card footer button,.chat-fab,.chat-intro-action,.chat-panel form button,
+  .sidebar-nav button.active) {
+  background: #b94f27;
+  border-color: #d36a3d;
+  color: #fff !important;
+}
+:root[data-theme="dark"] :is(.secondary-button,.icon-button,.filter-button,
+  .category-filters button,.quantity-control button,.language-button,.theme-button,
+  .public-nav-toggle,.menu-admin-actions button,.payment-methods button) {
+  background: var(--surface-raised);
+}
+:root[data-theme="dark"] :is(.workspace-status,.settings-success,.success-notice,
+  .success-card,.delivery-confirmed,.workspace-live,.status-positive) {
+  background: #203b2b;
+  border-color: #426c50;
+  color: #c2f0ce !important;
+}
+:root[data-theme="dark"] :is(.workspace-status,.settings-success,.success-notice,
+  .success-card,.delivery-confirmed,.workspace-live,.status-positive) * { color: inherit; }
+:root[data-theme="dark"] :is(.error,.error-message,.public-error,.public-error-inline) {
+  background: #48272b;
+  border-color: #78464c;
+  color: #ffd9dc;
+}
+:root[data-theme="dark"] :is(table,thead,tbody,tr,th,td) {
+  background-color: transparent;
+  color: var(--ink);
+  border-color: var(--line);
+}
+:root[data-theme="dark"] hr,
+:root[data-theme="dark"] .operation-divider { border-color: var(--line); background-color: var(--line); }
+:root[data-theme="dark"] .sidebar { background: #101a14; border-color: #29392f; }
+:root[data-theme="dark"] .sidebar-nav :is(a,button) { color: #c2cec5; }
+:root[data-theme="dark"] .sidebar-nav :is(a,button):hover,
+:root[data-theme="dark"] .sidebar-nav :is(a,button).active { color: #fff; }
+:root[data-theme="dark"] .content > .workspace-bar {
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+  border-color: var(--line) !important;
+}
+:root[data-theme="dark"] .content > .workspace-bar :is(strong,span,p,button) { color: inherit; }
+:root[data-theme="dark"] :is(.chat-message.assistant,.chat-message.bot) {
+  background: var(--surface-raised);
+  color: var(--ink);
+  border-color: var(--line);
+}
+:root[data-theme="dark"] :is(.chat-message.user,.chat-message.customer) { color: #fff; }
+:root[data-theme="dark"] :is(.restaurant-card-cover,.product-card-icon,.logo-preview,
+  .product-photo-upload,.map-canvas,.preview-topbar,.visual-glow) {
+  background-color: var(--surface-raised);
+  border-color: var(--line);
+}
+:root[data-theme="dark"] :is(.restaurant-card,.product-card,.dashboard-panel,
+  .metric-card,.plan-card,.feature-card,.checkout-card,.tracking-card) {
+  box-shadow: var(--shadow);
+}
+:root[data-theme="dark"] :is(.restaurant-card,.product-card,.dashboard-panel,
+  .metric-card,.plan-card,.feature-card,.checkout-card,.tracking-card,
+  .workspace-bar,.chat-panel,.modal) {
+  transition: background-color .22s ease,color .22s ease,border-color .22s ease,box-shadow .22s ease;
+}
