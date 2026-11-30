@@ -3282,3 +3282,62 @@ button:active { transform: translateY(1px); }
   background: var(--surface); color: var(--ink); border-color: var(--line);
 }
 :root[data-theme="dark"] :is(.modal,.dialog,.popover,.dropdown-menu,.account-modal) :is(h1,h2,h3,p,label,span,strong) { color: inherit; }
+
+/* === Ajuste puntual: navegación pública e iconografía en tema oscuro === */
+:root[data-theme="dark"] .public-nav {
+  background: rgba(17, 27, 21, .96) !important;
+  border-bottom-color: #34463a !important;
+  box-shadow: 0 4px 22px rgba(0, 0, 0, .24) !important;
+  color: #edf4ef !important;
+}
+:root[data-theme="dark"] .public-nav .brand-lockup,
+:root[data-theme="dark"] .public-nav .brand-lockup strong,
+:root[data-theme="dark"] .public-nav .brand-lockup em {
+  color: #f0f5f1 !important;
+}
+:root[data-theme="dark"] .public-nav .brand-symbol { color: #f0a17d !important; }
+:root[data-theme="dark"] .public-nav .public-brand-caption { color: #aab9ae !important; }
+:root[data-theme="dark"] .public-nav nav a {
+  color: #c7d2ca !important;
+  background: transparent !important;
+}
+:root[data-theme="dark"] .public-nav nav a:hover,
+:root[data-theme="dark"] .public-nav nav a:focus-visible {
+  color: #ffd0b8 !important;
+  background: #293a2f !important;
+}
+:root[data-theme="dark"] .public-nav nav .public-admin-link {
+  color: #f4d7c8 !important;
+  background: #293a2f !important;
+  border-color: #526b59 !important;
+}
+:root[data-theme="dark"] .public-nav .public-nav-toggle,
+:root[data-theme="dark"] .public-nav .language-button,
+:root[data-theme="dark"] .public-nav .theme-button {
+  color: #f1f5f2 !important;
+  background: #293a2f !important;
+  border: 1px solid #526b59 !important;
+}
+:root[data-theme="dark"] .public-nav .preference-controls { color: #f1f5f2 !important; }
+
+/* Los glifos decorativos deben conservar contraste dentro de su propia superficie. */
+:root[data-theme="dark"] :is(
+  .nav-icon, .metric-icon, .panel-icon, .order-icon, .feature-icon,
+  .play-icon, .closing-icon, .plan-icon, .metric-arrow,
+  .experience-card-visual, .product-card-icon, .welcome-illustration,
+  .handoff-contact-avatar, .brand-symbol
+) {
+  color: #f2b08f !important;
+  background-color: #2b3b30 !important;
+  border-color: #526b59 !important;
+}
+:root[data-theme="dark"] :is(.nav-icon, .metric-icon, .panel-icon, .order-icon,
+  .feature-icon, .play-icon, .closing-icon, .plan-icon,
+  .experience-card-visual, .product-card-icon) :is(svg, path, i, span) {
+  color: inherit !important;
+  fill: currentColor;
+}
+:root[data-theme="dark"] :is(button, a, [role="button"]):focus-visible {
+  outline: 2px solid #f2a17a !important;
+  outline-offset: 3px;
+}
